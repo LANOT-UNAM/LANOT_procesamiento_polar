@@ -674,7 +674,7 @@ MHS. Los crudos del 25 y del 30 sirven de prueba.
 (METOP-C del 29 a las 15:35 UTC y METOP-B del 1 a las 03:43). Los del 1 sí se hicieron en
 stratus; se perdieron en la copia.
 
-**Quién baja los AVHRR: identificado.** Es `usuarioext` desde **`132.248.15.84`**, por FTP en
+**Quién baja los AVHRR: identificado.** Es **CENAPRED**: `usuarioext` desde `132.248.15.84`, por FTP en
 **darwin** (`~lanotadm/ftplogs/AAAAMM.csv`: fecha, hora, usuario, IP, archivo, bytes). Las horas
 cuadran: el 23 de noviembre, de 12:27:06 a 12:28:45. No fueron dos lecturas sueltas, como
 parecía por el `atime`, que solo ve los archivos que no se han borrado: **baja casi todos los
@@ -694,7 +694,7 @@ para avisar a quien descarga.
 
 1. **Logs de la vieja**: `referencia/metop/guardar_logs_metop.sh` en el cron de stratus, cada
    10 min, a `/datawork/tmp/logs_metop_vieja`. Probado a mano el 2 de diciembre (guardó los 10
-   de ese momento y los 2 de HEAP); **falta ponerlo en el cron**.
+   de ese momento y los 2 de HEAP); **en el cron desde ese mismo día**.
 2. **Comparación**: `scripts/comparar_metop.py` en tahan, 2 min, solo lee. Correrlo el
    **lunes 7** y el **miércoles 9**: `/dataservice` guarda unos 5 días y entre los dos se cubre
    la semana.
@@ -702,7 +702,7 @@ para avisar a quien descarga.
    contadores y Level 0 idénticos; AMSU-A y MHS a ≤ 0.05 K; AVHRR idéntico; los mismos gránulos
    de sondeo y al menos los mismos FOR aceptados. Fuera de lo explicado arriba: canales 3, 4 y 8
    de AMSU-A en METOP-C y visibles de METOP-B. El 2 de diciembre, los seis en verde.
-4. **Avisar a `132.248.15.84`** que `noaa-metop` se cierra y que use `metop`.
+4. **Avisar a CENAPRED** (`132.248.15.84`) que `noaa-metop` se cierra y que use `metop`.
 5. **El día 9**: comentar la rama `chain6-` de `recibe.sh` en stratus (sin tocar el reenvío a
    tahan), quitar de kawak el cron de `crea_vistas_metop.sh` y apuntar la página a
    `polar/metop`. `/dataservice/noaa-metop` se deja vaciar por la retención (decidido el
