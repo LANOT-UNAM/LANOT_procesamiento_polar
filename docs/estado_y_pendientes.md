@@ -36,6 +36,13 @@ Detalle y tablas en `docs/plan_metop.md`, "Vieja contra nueva, con logs y con pr
   probablemente rechaza sus sondeos.
 - **Tres pasadas en `.fallido`** (25, 29 y 30 de noviembre): dos por un IASI con fecha corrupta,
   que tira la pasada entera. Pendiente sin urgencia: reintentar sin IASI.
+- **Quien baja los AVHRR de la vieja es `132.248.15.84`**, por FTP en darwin, casi a diario
+  (`~lanotadm/ftplogs`). **También baja ACSPO de `npp-jpss1`** (282 archivos de `level2` y 94 de
+  `vistas` en noviembre), así que hay que avisarle antes de apagar la rama JPSS vieja. En
+  `jpss/level2/acspo` están sus equivalentes, pero el nombre cambia: `SSTsubskin` en vez de
+  `SSTskin`. Otra IP, `132.248.26.10`, bajó algo de VIIRS Level 1 de `npp-jpss1`.
+- **Se decide el 9 de diciembre**, con `scripts/comparar_metop.py` (plan_metop, "Plan para
+  decidir el 2026-12-09").
 
 ---
 

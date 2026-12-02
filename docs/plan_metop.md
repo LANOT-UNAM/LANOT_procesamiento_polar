@@ -674,6 +674,37 @@ MHS. Los crudos del 25 y del 30 sirven de prueba.
 (METOP-C del 29 a las 15:35 UTC y METOP-B del 1 a las 03:43). Los del 1 sí se hicieron en
 stratus; se perdieron en la copia.
 
-**El lector de AVHRR volvió**: el 2026-12-01 entre las 14:15 y las 14:16 CST alguien leyó 130
-`.tif` de `noaa-metop/avhrr`, del 27 de noviembre al 1 de diciembre. Con la del 23 son dos, a
-horas distintas: parece descarga a mano. Sigue sin saberse quién es.
+**Quién baja los AVHRR: identificado.** Es `usuarioext` desde **`132.248.15.84`**, por FTP en
+**darwin** (`~lanotadm/ftplogs/AAAAMM.csv`: fecha, hora, usuario, IP, archivo, bytes). Las horas
+cuadran: el 23 de noviembre, de 12:27:06 a 12:28:45. No fueron dos lecturas sueltas, como
+parecía por el `atime`, que solo ve los archivos que no se han borrado: **baja casi todos los
+días hábiles, desde enero por lo menos**, unas 1300 descargas y 35 GB en noviembre. Se lleva de
+`noaa-metop/avhrr/level1` los `hrpt_*.l1b`, sus `.h5` y los GeoTIFF, y de `avhrr/vistas` los
+mismos GeoTIFF repetidos. Nada de AMSU-A, MHS, IASI ni NUCAPS, y nadie más lo hace con
+regularidad (humboldt, que también da FTP: 5 archivos en todo el año, desde `132.247.103.159`).
+
+Todo lo que baja está en `/dataservice/metop/level1/avhrr`, con los mismos nombres. Lo que
+debe saber al mudarse: **los visibles de METOP-B cambian** (bandas 1, 2 y 3a, ×1.04, ×1.20 y
+×1.37), porque los de la vieja están sin corregir desde el 2026-08-21.
+
+### Plan para decidir el 2026-12-09
+
+La deciden Alejandro y Víctor. Los datos de hoy ya cumplen; la semana es para confirmarlo y
+para avisar a quien descarga.
+
+1. **Logs de la vieja**: `referencia/metop/guardar_logs_metop.sh` en el cron de stratus, cada
+   10 min, a `/datawork/tmp/logs_metop_vieja`. Probado a mano el 2 de diciembre (guardó los 10
+   de ese momento y los 2 de HEAP); **falta ponerlo en el cron**.
+2. **Comparación**: `scripts/comparar_metop.py` en tahan, 2 min, solo lee. Correrlo el
+   **lunes 7** y el **miércoles 9**: `/dataservice` guarda unos 5 días y entre los dos se cubre
+   la semana.
+3. **Criterios**, que son los que el script revisa: la nueva tiene todo lo que sacó la vieja;
+   contadores y Level 0 idénticos; AMSU-A y MHS a ≤ 0.05 K; AVHRR idéntico; los mismos gránulos
+   de sondeo y al menos los mismos FOR aceptados. Fuera de lo explicado arriba: canales 3, 4 y 8
+   de AMSU-A en METOP-C y visibles de METOP-B. El 2 de diciembre, los seis en verde.
+4. **Avisar a `132.248.15.84`** que `noaa-metop` se cierra y que use `metop`.
+5. **El día 9**: comentar la rama `chain6-` de `recibe.sh` en stratus (sin tocar el reenvío a
+   tahan), quitar de kawak el cron de `crea_vistas_metop.sh` y apuntar la página a
+   `polar/metop`. `/dataservice/noaa-metop` se deja vaciar por la retención (decidido el
+   2026-12-02). Lo viejo se queda instalado dos semanas, por si hay que volver.
+6. **Después**: quitar el cron de los logs y borrar los dos scripts.
