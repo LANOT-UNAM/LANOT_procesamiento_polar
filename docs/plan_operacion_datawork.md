@@ -72,7 +72,14 @@ En `recepcion/watchpolar/`, en polaracq, usuario `teradm`:
 La copia de `copypolar.sh` que corre en polaracq (`referencia/watchpolar/`) solo difiere de la de 2022 en el mensaje del
 log. La versión corregida está en `recepcion/watchpolar/copypolar.sh` desde el
 2026-12-02, **sin instalar**: revisa la copia, reintenta y registra los errores, y trae apagada la
-copia directa a tahan que pide 0.4.
+copia directa a tahan que pide 0.4. También trae la conciliación de 0.4, `copypolar.sh
+--conciliar`, para un cron cada 10 min: envía lo que el monitor no haya podido enviar en las últimas
+24 h. Falta de 0.4 que la copia directa acepte más de un servidor.
+
+**Copiar aparte del monitor, y directo a `/datawork` solo por robustez** (2026-12-02). El salto por
+stratus cuesta poco: en 1028 reenvíos, de 3 a 8 s por crudo de JPSS y 1 s por uno de METOP, sin un
+error. Quitarlo sirve para no depender de stratus, no para ganar tiempo. polaracq no monta
+`/datawork`: un NFS atorado podría colgar la máquina de adquisición.
 
 **El log de producción** (13 de marzo de 2025 al 15 de septiembre de 2026) respalda el diseño y
 muestra dónde es frágil:
