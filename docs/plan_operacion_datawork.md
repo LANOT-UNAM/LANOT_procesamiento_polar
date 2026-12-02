@@ -69,8 +69,10 @@ En `referencia/recepcion/watchpolar/`, en polaracq, usuario `teradm`:
 3. El `recibe.sh` de stratus (`referencia/recepcion/recibe.sh`) manda `chain2`/`chain6` a `cspp.sh`,
    `chain4` a tsom03 y `chain5` a `metop2.sh`.
 
-`copypolar.sh` no está versionado: se va a modificar (0.4). La copia que corre en polaracq solo
-difiere de la de 2022 en el mensaje del log.
+La copia de `copypolar.sh` que corre en polaracq solo difiere de la de 2022 en el mensaje del
+log. La versión corregida está en `referencia/recepcion/watchpolar/copypolar.sh` desde el
+2026-12-02, **sin instalar**: revisa la copia, reintenta y registra los errores, y trae apagada la
+copia directa a tahan que pide 0.4.
 
 **El log de producción** (13 de marzo de 2025 al 15 de septiembre de 2026) respalda el diseño y
 muestra dónde es frágil:
