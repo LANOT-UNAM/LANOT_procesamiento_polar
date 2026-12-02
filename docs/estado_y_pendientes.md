@@ -41,6 +41,13 @@ Detalle y tablas en `docs/plan_metop.md`, "Vieja contra nueva, con logs y con pr
   `vistas` en noviembre), así que hay que avisarle antes de apagar la rama JPSS vieja. En
   `jpss/level2/acspo` están sus equivalentes, pero el nombre cambia: `SSTsubskin` en vez de
   `SSTskin`. Otra IP, `132.248.26.10`, bajó algo de VIIRS Level 1 de `npp-jpss1`.
+- **Los GeoTIFF visibles de AVHRR pasan de 100 y está bien**: Polar2Grid 3.2 divide entre el
+  coseno del ángulo solar y el 3.0 de la vieja no (plan_metop, "Los visibles de los GeoTIFF").
+- **ACSPO de NOAA-20, equivalente**: 9 pasadas, 990 mil píxeles con calidad 5 en las dos;
+  nueva − vieja con media 0.000 K, desviación 0.040 K y p1/p99 de ±0.12 K. Mismas variables,
+  misma versión 2.80 y la misma magnitud (SST subsuperficial: el `SSTskin` del nombre viejo era
+  solo el nombre). **Cambian los GeoTIFF**: los viejos son `uint8` (K = valor × 0.16732 + 267.15)
+  y los nuevos, `float32` en kelvin con NaN. Las `vistas` pasan de `.tif` a `.jpg`.
 - **Se decide el 9 de diciembre**, con `scripts/comparar_metop.py` (plan_metop, "Plan para
   decidir el 2026-12-09").
 

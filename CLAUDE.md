@@ -28,7 +28,8 @@ y en `docs/plan_metop.md`.
    Víctor (`docs/plan_metop.md`, "Plan para decidir el 2026-12-09"). El 2 de diciembre se
    cumplían todos los criterios, y los logs de la vieja ya se guardan por cron en stratus
    (`referencia/metop/guardar_logs_metop.sh`). Falta: correr `scripts/comparar_metop.py` en
-   tahan el 7 y el 9, y avisar a CENAPRED, que baja los AVHRR por FTP en darwin. Sin urgencia: que un IASI con fecha
+   tahan el 7 y el 9, avisar a CENAPRED, que baja los AVHRR por FTP en darwin, y que Víctor
+   acepte los GeoTIFF visibles corregidos por ángulo solar (pasan de 100; mismo documento). Sin urgencia: que un IASI con fecha
    corrupta no tire la pasada (dos de los tres `.fallido`), y por qué **ningún sondeo de
    METOP-B pasa el control de calidad** (sospecha: canales 6 y 15 de AMSU-A, vacíos).
 4. **La rama JPSS vieja sigue viva para NOAA-20** (descubierto el 2026-11-27; estado,

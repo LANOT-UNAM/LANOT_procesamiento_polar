@@ -684,8 +684,31 @@ mismos GeoTIFF repetidos. Nada de AMSU-A, MHS, IASI ni NUCAPS, y nadie más lo h
 regularidad (humboldt, que también da FTP: 5 archivos en todo el año, desde `132.247.103.159`).
 
 Todo lo que baja está en `/dataservice/metop/level1/avhrr`, con los mismos nombres. Lo que
-debe saber al mudarse: **los visibles de METOP-B cambian** (bandas 1, 2 y 3a, ×1.04, ×1.20 y
-×1.37), porque los de la vieja están sin corregir desde el 2026-08-21.
+debe saber al mudarse: en el Level 1B, los visibles de METOP-B cambian (bandas 1, 2 y 3a, ×1.04,
+×1.20 y ×1.37), porque los de la vieja están sin corregir desde el 2026-08-21; y **en los
+GeoTIFF cambian los visibles de los dos satélites**, por lo que sigue.
+
+### Los visibles de los GeoTIFF: por qué pasan de 100 (2026-12-02)
+
+Lo encontró Víctor: `metopc_avhrr_band1_vis_20261202_161230` va de 2.2 a **185.7**, y esperaba de
+0 a 100. La vieja da 1.4–98.8 en la misma pasada. La comparación de arriba no lo vio porque era
+del 1B, que es idéntico; los GeoTIFF no se habían comparado por valores.
+
+**Causa: Polar2Grid 3.2 divide las bandas visibles entre cos(SZA), y el 3.0 de stratus no.**
+Medido en tres pasadas contra el 1B y sus ángulos: vieja ÷ 1B = 1.000 y nueva ÷ (1B/cos SZA) =
+1.000, medianas, en las tres bandas.
+
+- Lo de la vieja es el albedo escalado, que **depende de la hora**: la misma superficie sale más
+  oscura con el sol bajo. Lo de la nueva es reflectancia, comparable entre pasadas.
+- **Pasar de 100 es normal** en reflectancia: 100 es un difusor perfecto, y una nube brillante con
+  sol oblicuo refleja más hacia el sensor. Es raro: 0.28 % de los píxeles en esa pasada, con
+  p99 = 89.8 y p99.9 = 109.9. El máximo tiene SZA de 65° (77.2/cos 65.4° = 185.7).
+- Los VIIRS M05 e I01 llegan a 160 por lo mismo.
+- **El cambio es grande**: en las tres pasadas, la mediana sube entre 1.7 y 2 veces. Un umbral fijo
+  hecho con los GeoTIFF viejos no sirve con los nuevos.
+
+Se puede volver a lo de antes con `--normalized-radiances` en `run_polar2grid_avhrr.sh`.
+**Propuesta: dejarlo corregido**, igual que VIIRS, y avisar. Falta que lo acepte Víctor.
 
 ### Plan para decidir el 2026-12-09
 
@@ -699,9 +722,11 @@ para avisar a quien descarga.
    **lunes 7** y el **miércoles 9**: `/dataservice` guarda unos 5 días y entre los dos se cubre
    la semana.
 3. **Criterios**, que son los que el script revisa: la nueva tiene todo lo que sacó la vieja;
-   contadores y Level 0 idénticos; AMSU-A y MHS a ≤ 0.05 K; AVHRR idéntico; los mismos gránulos
+   contadores y Level 0 idénticos; AMSU-A y MHS a ≤ 0.05 K; AVHRR idéntico en el 1B y, en los
+   GeoTIFF, en el infrarrojo; los mismos gránulos
    de sondeo y al menos los mismos FOR aceptados. Fuera de lo explicado arriba: canales 3, 4 y 8
-   de AMSU-A en METOP-C y visibles de METOP-B. El 2 de diciembre, los seis en verde.
+   de AMSU-A en METOP-C, visibles de METOP-B y el ángulo solar de los GeoTIFF visibles. El 2 de
+   diciembre, los siete en verde.
 4. **Avisar a CENAPRED** (`132.248.15.84`) que `noaa-metop` se cierra y que use `metop`.
 5. **El día 9**: comentar la rama `chain6-` de `recibe.sh` en stratus (sin tocar el reenvío a
    tahan), quitar de kawak el cron de `crea_vistas_metop.sh` y apuntar la página a

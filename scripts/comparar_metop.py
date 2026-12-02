@@ -12,12 +12,15 @@
 #   AMSU-A/MHS temperaturas de brillo del 1C, canal por canal
 #   AVHRR      banda por banda, en el barrido original (1B, sin remuestrear: las
 #              rejillas de los GeoTIFF difieren en el borde por un píxel)
+#   GeoTIFF    los de AVHRR, que es lo que se descarga: percentiles por banda. Un
+#              1B idéntico NO garantiza un GeoTIFF igual (Polar2Grid 3.0 contra 3.2)
 #   Sondeos    mismos gránulos NUCAPS-EDR y FOR aceptados (Quality_Flag 0)
 #
 # No cuentan en contra las diferencias ya explicadas (plan_metop.md, "Vieja
 # contra nueva"): canales 3, 4 y 8 de AMSU-A en METOP-C, porque la vieja usa
 # amsua_clparams.dat v47, y los visibles de METOP-B, porque perdió sus
-# coeficientes en agosto. Se informan igual.
+# coeficientes en agosto; y los GeoTIFF visibles de los dos satélites, que la
+# nueva divide entre el coseno del ángulo cenital solar. Se informan igual.
 #
 # /dataservice guarda unos 5 días: para cubrir una semana, correrlo dos veces.
 # Los logs de stratus se reciclan cada 10 pasadas; los conserva
@@ -283,6 +286,44 @@ def comparar_avhrr(args, informe):
         informe.criterio("AVHRR", None, "ninguna pasada común")
 
 
+def comparar_geotiff(args, informe):
+    import numpy as np
+    import rasterio
+    vieja = {os.path.basename(f): f for f in
+             glob.glob(f"{args.vieja}/avhrr/level1/metop[bc]_avhrr_band*.tif")}
+    nueva = {os.path.basename(f): f for f in
+             glob.glob(f"{args.nueva}/geotiff/avhrr/metop[bc]_avhrr_band*.tif")}
+    comunes = sorted(k for k in set(vieja) & set(nueva)
+                     if re.search(r"_(\d{8})_\d{6}_", k).group(1) >= args.desde)
+    print(f"\n--- AVHRR GeoTIFF: {len(comunes)} archivos en las dos (p5 / p50 / p95)")
+    res, malos = collections.defaultdict(list), []
+    for k in comunes:
+        fila = []
+        for f in (vieja[k], nueva[k]):
+            with rasterio.open(f) as d:
+                x = d.read(1)[::2, ::2]
+            x = x[np.isfinite(x) & (x != 0)]
+            fila.append(np.percentile(x, [5, 50, 95]) if x.size else np.full(3, np.nan))
+        res[tuple(re.match(r"(metop.)_avhrr_(band\w+?)_", k).groups())].append(fila)
+    for (sat, banda), filas in sorted(res.items()):
+        filas = np.array(filas)                       # pasada, cadena, percentil
+        if np.isnan(filas).all():
+            continue
+        dif = np.nanmax(abs(filas[:, 1] - filas[:, 0]))
+        v, n = np.nanmedian(filas, axis=0)
+        visible = banda in ("band1", "band2", "band3a")
+        print(f"  {sat} {banda:6}: {len(filas):2} pasadas, vieja "
+              f"{' / '.join('%.1f' % x for x in v)}, nueva {' / '.join('%.1f' % x for x in n)}, "
+              f"dif. máx {dif:.2f}{' (explicado: ángulo solar)' if visible else ' K'}")
+        if not visible and not dif <= 0.3:
+            malos.append(f"{sat} {banda} ({dif:.2f} K)")
+    if comunes:
+        informe.criterio("GeoTIFF", not malos, ", ".join(malos) or
+                         f"{len(comunes)} de AVHRR, infrarrojos iguales; los visibles, explicado")
+    else:
+        informe.criterio("GeoTIFF", None, "ninguno común")
+
+
 # --- Sondeos ------------------------------------------------------------------
 def comparar_sondeos(args, informe):
     import h5py
@@ -361,6 +402,7 @@ def main():
     comparar_1c(args, informe, "mhs")
     if not args.sin_avhrr:
         comparar_avhrr(args, informe)
+        comparar_geotiff(args, informe)
     comparar_sondeos(args, informe)
     sys.exit(informe.cerrar())
 
