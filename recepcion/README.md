@@ -51,5 +51,9 @@ Después del primer pase, `watchlog.txt` debe decir `Copiado` y `Avisado`, sin `
 `CONCILIA` es una pasada que el monitor no pudo enviar. Para regresar: quitar la línea del cron y
 `cp -p copypolar.sh.original copypolar.sh`.
 
+Para reenviar a mano una pasada ya enviada: `FORZAR=1 ./copypolar.sh <archivo>`. Los demás ajustes
+(`STRATUS`, `DIRECTO`, `INTENTOS`, `HORAS`…) están al inicio del script. Para que valgan también con
+el monitor y el cron, se cambian ahí, no en la línea de órdenes.
+
 Qué satélite es cada `chainN` está en `config/cadenas.tsv`, y sale de `terascan/system.config`. El
 diseño de la recepción con copia directa a tahan, en `docs/plan_operacion_datawork.md`, 0.4.

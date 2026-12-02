@@ -23,6 +23,33 @@ que describen la primera fase de la migración y ya no reflejan cómo corre la c
 
 ---
 
+## 2026-12-02: la recepción, revisada; `copypolar.sh` nuevo, sin instalar
+
+La recepción pasó de `referencia/` a `recepcion/`, con su README, `terascan/` y el plan de conexión
+de polaracq. En producción no cambió nada.
+
+**El mecanismo se queda como está**: el monitor avisa y `copypolar.sh` copia aparte. Las razones y
+las medidas, en `plan_operacion_datawork.md`, "La recepción, tal como corre". Lo que faltaba era no
+perder pasadas, y eso hace el `copypolar.sh` nuevo: verifica la copia, reintenta, anota lo enviado y,
+con `--conciliar` en cron, envía lo que se quedó atrás. Habría recuperado las siete pasadas del 22 de
+septiembre de 2025. Probado solo con `ssh` y `scp` simulados (21 comprobaciones).
+
+Pendiente, en este orden:
+
+1. **Después del 2026-12-09**, para no tocar la recepción durante la comparación de METOP:
+   instalarlo en polaracq, todavía hacia stratus, con su línea de cron (pasos en
+   `recepcion/README.md`).
+2. **Con la tarjeta de red nueva** (`recepcion/PLAN_CONEXION_POLARACQ.md`): activar `DIRECTO` hacia
+   tahan y, en el mismo momento, quitar el reenvío del `recibe.sh` de stratus. Con los dos activos,
+   cada pasada se procesa dos veces.
+3. **Con las ramas viejas de METOP y NOAA-20 apagadas**: dejar `STRATUS` vacío. Stratus sale de la
+   recepción.
+
+Sin urgencia: que `DIRECTO` acepte un segundo servidor. Mientras, si tahan está apagado, la
+conciliación envía lo pendiente cuando vuelva, si tarda menos de 24 h.
+
+---
+
 ## 2026-12-02: METOP vieja contra nueva, con logs y productos
 
 Detalle y tablas en `docs/plan_metop.md`, "Vieja contra nueva, con logs y con productos".

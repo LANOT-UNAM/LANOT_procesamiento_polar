@@ -37,6 +37,9 @@ y en `docs/plan_metop.md`.
    `~lanotadm/bin/recibe.sh` en stratus (no el reenvío a tahan) y luego el cron de
    `almacena_polar.sh -s npp_jpss`. Hasta entonces, stratus no se puede reinstalar.
    Antes, avisar a CENAPRED, que baja ACSPO de `npp-jpss1` (estado, "2026-12-02").
+5. **Instalar el `copypolar.sh` nuevo en polaracq, después del 2026-12-09** (pasos en
+   `recepcion/README.md`; lo que sigue, en el estado, "2026-12-02: la recepción"). No activar
+   `DIRECTO` mientras el `recibe.sh` de stratus siga reenviando a tahan.
 
 Al resolver cada punto, anotarlo en el estado y quitarlo de aquí.
 
