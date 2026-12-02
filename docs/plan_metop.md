@@ -36,7 +36,7 @@ metopizer, el sistema viejo no se apaga y stratus y tsom03 siguen atados a ella.
   **Qué haría falta para recibirlo (revisado el 2026-11-18):**
 
   - **En polaracq (TeraScan):**
-    - Activar `chain3` (`telemetry.active: no` en `referencia/terascan/system.config`).
+    - Activar `chain3` (`telemetry.active: no` en `recepcion/terascan/system.config`).
     - Corregir la línea `metop-sg-a1 frequency: 7825.00`, a la que le falta el punto: el
       formato es `<satélite>.frequency`, y así TeraScan probablemente la ignora. Hay que ver
       si sigue así en polaracq, porque nuestra copia es del 2026-09-22.

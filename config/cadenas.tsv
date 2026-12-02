@@ -6,7 +6,7 @@
 # daba error, daba pasadas ignoradas.
 #
 # De dónde sale: el crudo se llama chainN-M_passNN, y N es el número de sección
-# [N] del system.config de polaracq (referencia/terascan/system.config), que dice
+# [N] del system.config de polaracq (recepcion/terascan/system.config), que dice
 # qué TELEMETRÍA tiene cada cadena. Qué SATÉLITE va en cada telemetría no está
 # ahí sino en el calendario: se confirma con `ssh teradm@polaracql lspass`.
 #
