@@ -39,7 +39,7 @@ polaracq: watchpolar.sh (inotifywait, CLOSE_WRITE) -> copypolar.sh
 ```
 
 - La copia **sí usa `eno100` de stratus**. No desconectarlo hasta que el reemplazo esté probado con pases completos.
-- La inicia polaracq, así que la IP que hay que cambiar está en `copypolar.sh`, en polaracq. La versión nueva, **probada solo con ssh/scp simulados y sin instalar**, está en `watchpolar/copypolar.sh`; el original no se versiona (sigue en polaracq, y hay copia en el Dropbox, `servidores/adquisicion polar/copypolar/`).
+- La inicia polaracq, así que la IP que hay que cambiar está en `copypolar.sh`, en polaracq. La versión nueva, **probada solo con ssh/scp simulados y sin instalar**, está en `watchpolar/copypolar.sh`; el original, que es el que corre hoy, en `referencia/watchpolar/copypolar.sh`.
 - stratus ya resuelve el nombre `polaracql` (2026-12-02), seguramente a 192.168.124.177 en su `/etc/hosts`: hay que cambiarlo a 172.16.5.148 al migrar.
 - Latencia medida entre el cierre del crudo y la señal en stratus: 12 s en promedio (máximo 635 s).
 - Crudos de 0.8 a 1.4 GB (NPP, NOAA-20); el primero de NOAA-21, 2.4 GB (~22 s a 1G).
