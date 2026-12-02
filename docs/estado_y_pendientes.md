@@ -1,6 +1,6 @@
 # Estado de la migración y pendientes
 
-**Última actualización: 2026-11-21**
+**Última actualización: 2026-12-02**
 
 **Los doce eslabones corren con datos reales.** La cadena nueva ya cubre lo que hace el
 servidor viejo, RGB incluido, y desde el 2026-08-13 también **OMPS**, que era lo último
@@ -20,6 +20,22 @@ La pregunta de si convenía integrar CSPP Sounder QL a alguno de nuestros conten
 Documento vivo. Sustituye en la práctica a `migracion_polares.md` y `README_SCRIPTS.md`,
 que describen la primera fase de la migración y ya no reflejan cómo corre la cadena.
 
+
+---
+
+## 2026-12-02: METOP vieja contra nueva, con logs y productos
+
+Detalle y tablas en `docs/plan_metop.md`, "Vieja contra nueva, con logs y con productos".
+
+- **Decodificación y Level 0 idénticos** en las 10 pasadas con log en los dos lados; MHS y el
+  infrarrojo de AVHRR, iguales.
+- **La diferencia que importa es AMSU-A de METOP-C**: con `amsua_clparams.dat` v47, la vieja
+  pierde los canales 4 y 8 y no se le acepta ni un sondeo; la nueva, con la v48, sí. Probado
+  con la misma pasada y las dos versiones.
+- **METOP-B**: los canales 6 y 15 de AMSU-A no traen datos en ninguna de las dos. Es lo que
+  probablemente rechaza sus sondeos.
+- **Tres pasadas en `.fallido`** (25, 29 y 30 de noviembre): dos por un IASI con fecha corrupta,
+  que tira la pasada entera. Pendiente sin urgencia: reintentar sin IASI.
 
 ---
 

@@ -12,9 +12,9 @@ No hay build, tests ni linter. El "producto" son imágenes `.sif` que se compila
 
 Todo (comentarios, mensajes de log, documentación) está en español. Mantener ese idioma.
 
-## Pendiente abierto (2026-11-27)
+## Pendiente abierto (2026-12-02)
 
-Detalle en `docs/estado_y_pendientes.md`, secciones "2026-11-27", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-18", "2026-11-16" y "2026-11-14",
+Detalle en `docs/estado_y_pendientes.md`, secciones "2026-12-02", "2026-11-27", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-18", "2026-11-16" y "2026-11-14",
 y en `docs/plan_metop.md`.
 
 1. **Vistas de V8TOS: esperan a Polar2Grid 3.3** (decidido el 2026-11-18), que trae lector
@@ -26,10 +26,13 @@ y en `docs/plan_metop.md`.
    decidir el canal (tahan no tiene `mail`) y a quién le llega.
 3. **Apagar la rama METOP vieja: la revisa Víctor y se decide el miércoles 2026-12-02**
    (pospuesto el 2026-11-27; `docs/plan_metop.md`, "La revisión, preparada el 2026-11-23").
-   Cumple todo menos el aviso de `.fallido`, que la vieja tampoco tiene. Antes del 2:
-   averiguar quién leyó los `.tif` de AVHRR de `/dataservice/noaa-metop` el 23 a las
-   12:27 CST, y quién toca kawak. También: **ningún sondeo de METOP-B pasa el control
-   de calidad**, en ninguna de las dos cadenas (estado, "2026-11-27: mapas y Skew-T").
+   Cumple todo menos el aviso de `.fallido`, que la vieja tampoco tiene. **Comparadas el
+   2026-12-02 con logs y productos: apagarla no pierde calidad** (mismo documento, "Vieja
+   contra nueva"); sus sondeos de METOP-C están todos rechazados, por `amsua_clparams.dat`
+   v47. Falta saber quién baja los `.tif` de AVHRR de `/dataservice/noaa-metop` (el 23 de
+   noviembre y el 1 de diciembre) y quién toca kawak. Sin urgencia: que un IASI con fecha
+   corrupta no tire la pasada (dos de los tres `.fallido`), y por qué **ningún sondeo de
+   METOP-B pasa el control de calidad** (sospecha: canales 6 y 15 de AMSU-A, vacíos).
 4. **La rama JPSS vieja sigue viva para NOAA-20** (descubierto el 2026-11-27; estado,
    corrección al inicio de "2026-11-04"). Para apagarla: quitar las líneas 50–51 de
    `~lanotadm/bin/recibe.sh` en stratus (no el reenvío a tahan) y luego el cron de

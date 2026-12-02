@@ -610,3 +610,70 @@ siguen abiertas para esa fecha.
 - ¿Quién toca kawak, el paso 3?
 - ¿Por qué ningún sondeo de METOP-B pasa el control de calidad, en ninguna de las dos
   cadenas? (§5, "METOP-B: ni un FOR aceptado".)
+
+### Vieja contra nueva, con logs y con productos (2026-12-02)
+
+**Conclusión: la única diferencia que cambia un resultado es AMSU-A de METOP-C, y favorece a
+la nueva.** Apagar la vieja no pierde calidad.
+
+**Logs** (10 pasadas, del 30 de noviembre al 2 de diciembre). Stratus recicla los nombres
+(`chain6-N_pass5N.log`), así que solo quedan los 10 últimos; los 10 tienen pareja en tahan.
+`cadu_to_ccsds` y `ccsds_to_l0` dan **los mismos contadores en las 10**: paquetes, errores RS,
+saltos de secuencia, y tamaño y MDR de cada Level 0. El HIRS de METOP-B falla igual en las dos.
+Solo la vieja llena el log de `expr: syntax error` y de archivos HIRS que no existen, sin que le
+impida producir.
+
+**Productos** que siguen en los dos lados (del 27 de noviembre al 2 de diciembre), 23 pasadas de
+Level 1 (12 de METOP-B y 11 de METOP-C) y 58 gránulos de `NUCAPS-EDR`, los mismos en las dos:
+
+| | METOP-B | METOP-C |
+|---|---|---|
+| MHS 1C | ≤ 0.01 K | ≤ 0.01 K |
+| AVHRR 1B, 3b/4/5 (en el barrido, sin remuestrear) | 100 % iguales | 100 % iguales |
+| AVHRR 1B, 1/2/3a | nueva/vieja ×1.04, ×1.20, ×1.37: los coeficientes que la vieja perdió en agosto (§1) | 100 % iguales |
+| AMSU-A 1C | ≤ 0.02 K; canales **6 y 15 sin un dato en ninguna** | ≤ 0.01 K, salvo el 3 (hasta 1.35 K) y los **4 y 8: la vieja no tiene ni un dato**, la nueva 95 % |
+| Sondeos, FOR con `Quality_Flag` 0 | 0 de 20 340 en las dos (T: mediana de 0.016 K entre ellas) | **0 de 18 990 en la vieja, 3230 en la nueva** |
+
+**La causa en METOP-C es `amsua_clparams.dat`, probado** sobre `chain6-7_pass57_20261202T162339`:
+la misma pasada dos veces por la cadena nueva, con los mismos TLE y copias propias del
+ancillary, cambiando solo ese archivo.
+
+| | Canales 4 y 8 válidos | FOR aceptados (de 2040) | Se parece a |
+|---|---|---|---|
+| v47, la de stratus | 0 % y 0 % | 0 | la vieja: AMSU-A ≤ 0.01 K, mismas banderas, T p99 0.012 K |
+| v48, la de operación | 98.8 % y 95.1 % | 506 | operación: AMSU-A idéntico, mismas banderas |
+
+La 48 baja el mínimo de cuentas del blanco interno de los canales 4, 5 y 8 de AMSU-A1 de
+METOP-C (11000→10000, 13500→13000, 11500→10500) y sube el cambio máximo entre barridos en 3, 4
+y 8. Dos consecuencias:
+
+- **Los sondeos de METOP-C de la vieja no sirven**: todos están rechazados por el control de
+  calidad. Quien los use debe pasarse a `metop`.
+- **Esto se va a repetir**, porque el instrumento sigue derivando: hay que cuidar que
+  `update_aapp_ancillary.sh` siga trayendo la versión vigente. El canal 8 ya pierde más líneas
+  que los demás con la 48 (95.1 % contra 98.8 %); puede ser el siguiente en caer.
+
+**METOP-B**: los canales 6 y 15 de AMSU-A, vacíos en las dos cadenas aun con la 48, son el
+principal sospechoso de que no se acepte ningún sondeo. No está demostrado.
+
+**Pasadas fallidas.** Del 19 de noviembre al 2 de diciembre, 62 crudos con marcador y **3 en
+`.fallido`**; el "22 de 22" de la revisión ya no es el dato vigente:
+
+| Crudo | Satélite | Causa |
+|---|---|---|
+| `chain6-5_pass55_20261125T152658` | METOP-C | IASI L0 con inicio corrupto (2026-10-28): `satpostle` no halla TLE y AAPP aborta |
+| `chain6-1_pass51_20261129T045458` | METOP-C | `amsuacl failed`, AMSU-A sin bytes de sincronía |
+| `chain6-7_pass57_20261130T150249` | METOP-B | IASI L0 con inicio corrupto (2027-01-25): lo mismo |
+
+La vieja tampoco publicó nada de las del 29 y el 30; la del 25 ya no se puede comparar
+(retención) y los logs de stratus de las tres se sobrescribieron. **Mejora posible**: que un
+IASI con fecha corrupta no tire la pasada, reintentando sin él para rescatar AVHRR, AMSU-A y
+MHS. Los crudos del 25 y del 30 sirven de prueba.
+
+**Publicación**: a la vieja le faltan en `/dataservice` los GeoTIFF de AVHRR de dos pasadas
+(METOP-C del 29 a las 15:35 UTC y METOP-B del 1 a las 03:43). Los del 1 sí se hicieron en
+stratus; se perdieron en la copia.
+
+**El lector de AVHRR volvió**: el 2026-12-01 entre las 14:15 y las 14:16 CST alguien leyó 130
+`.tif` de `noaa-metop/avhrr`, del 27 de noviembre al 1 de diciembre. Con la del 23 son dos, a
+horas distintas: parece descarga a mano. Sigue sin saberse quién es.
