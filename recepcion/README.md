@@ -1,0 +1,26 @@
+# Recepción
+
+Lo que lleva cada crudo de la antena a las cadenas de procesamiento. Corre **fuera de tahan** y
+`scripts/instalar.sh` no lo copia: cada archivo se instala a mano en su servidor.
+
+```
+polaracq (teradm)    watchpolar.sh → copypolar.sh
+                        │ scp y ssh
+stratus (lanotadm)   recibe.sh → cadena vieja (cspp.sh, metop2.sh)
+                        │ cp a /datawork/input/polar/raw y ssh
+tahan (lanotadm)     scripts/recibe.sh → cadena nueva
+```
+
+**Hay dos `recibe.sh`**: el de esta carpeta es el de stratus; el de tahan es `scripts/recibe.sh`.
+Un cambio aquí afecta a las dos cadenas, así que se instala fuera de un pase.
+
+| Archivo | Qué es | Notas |
+|---|---|---|
+| `watchpolar/watchpolar.sh` | Corre **hoy en producción** en polaracq: vigila el passdisk con `inotifywait` y, en cada `CLOSE_WRITE`, llama a `copypolar.sh`. | Es el arranque de toda la cadena, y el plan de operación lo conserva tal cual. Lo que cambia es `copypolar.sh`. |
+| `watchpolar/keepruningwatch.sh` | Cron en polaracq que relanza `watchpolar.sh` si muere. | Desde que existe (junio de 2021), el monitor no ha estado caído más de 12 horas seguidas. |
+| `watchpolar/copypolar.sh` | La versión **corregida, todavía sin instalar** en polaracq (2026-12-02). Copia cada crudo a stratus y avisa a su `recibe.sh`. La que corre hoy hace lo mismo con un `scp` y un `ssh` sin revisar nada. | Copia con nombre temporal, compara el tamaño y renombra; reintenta cinco veces, deja los errores en `watchlog.txt` y **no avisa si la copia no llegó completa**. Trae la copia directa a tahan (`DIRECTO`), apagada: encenderla con el reenvío del `recibe.sh` de stratus todavía activo procesaría cada pasada dos veces. Probada solo con `ssh` y `scp` simulados. |
+| `recibe.sh` | El despachador de stratus: recibe un RAW de la antena y lo enruta según la cadena. | Es la entrada de todo el sistema en producción. Desde el 2026-09-22 además **reenvía cada crudo a la cadena nueva**: lo copia a `/datawork/input/polar/raw` con nombre único y avisa por `ssh` al `recibe.sh` de tahan; es el puente hasta que polaracq esté en la red del clúster (plan de `/datawork`, 0.4). El enrutamiento viejo se ajustó ese mismo día al esquema de cadenas nuevo: `chain2` (NOAA-20) y `chain4` (NPP) a `cspp.sh`, `chain6` (METOP) a `metop2.sh`; NOAA-21 solo va a la cadena nueva, y `noaa2` salió. Con él cambiaron también los patrones de `cspp.sh` y la forma en que `metop2.sh` toma su crudo. |
+
+Qué satélite es cada `chainN` está en `config/cadenas.tsv`, y sale de
+`referencia/terascan/system.config`. El diseño y lo que falta (polaracq en la red del clúster, con
+copia directa a tahan), en `docs/plan_operacion_datawork.md`, 0.4.

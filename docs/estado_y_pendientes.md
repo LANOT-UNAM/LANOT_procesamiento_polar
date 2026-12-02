@@ -1882,7 +1882,7 @@ Probado en bucefalo con `PREFIX` temporal, un candado tomado y un `apptainer` si
 **Hecho en tahan el mismo día**: instalado en `/opt/lanot/polares` (commit `f8b9f6f`), los tres
 `update_*.sh` corridos a mano como `lanotadm` y **el cron de ancillary instalado** (plan, 0.2, con
 horas alineadas a las pasadas). Además, **stratus reenvía cada crudo a tahan**: su `recibe.sh`
-(`referencia/recepcion/`) lo copia al buzón de `/datawork` con nombre único y llama por `ssh` al
+(`recepcion/`) lo copia al buzón de `/datawork` con nombre único y llama por `ssh` al
 `recibe.sh` de `/opt`. La llave de `lanotadm@stratus` no entraba porque `/home/lanotadm` en tahan
 tenía `g+w` (`sshd` con `StrictModes` la ignora; se arregló con `chmod g-w`). Pendiente: ver
 llegar la primera pasada por ese camino, y ATMOS en las pasadas de la mañana del 23 (el CMCSST,
@@ -1925,7 +1925,7 @@ Salieron al revisar el diseño y no esperan a la cola:
 
 ### Lo que se aprendió de la recepción
 
-- **La cadena de recepción** está en `referencia/recepcion/watchpolar/`: `inotifywait` sobre el
+- **La cadena de recepción** está en `recepcion/watchpolar/`: `inotifywait` sobre el
   passdisk de TeraScan en polaracq → `copypolar.sh` (`scp` y `ssh`) → el `recibe.sh` de stratus.
 - **Qué satélite es cada `chain`**, cruzando con `lspass` (copia del 2026-09-15 en el historial: `git show a503df9:referencia/lspass.txt`):
   - activas: 1 Aqua, 2 NPP, 5 METOP-B/C y 6 NOAA-20;

@@ -58,7 +58,7 @@ es lo que corre mientras tanto, y lo que queda como vuelta atrás durante el pil
 
 ### La recepción, tal como corre
 
-En `referencia/recepcion/watchpolar/`, en polaracq, usuario `teradm`:
+En `recepcion/watchpolar/`, en polaracq, usuario `teradm`:
 
 1. `watchpolar.sh` vigila con `inotifywait` el passdisk de TeraScan (`/nexus/data1/passdisk`);
    `keepruningwatch.sh`, en cron, lo relanza si muere.
@@ -66,11 +66,11 @@ En `referencia/recepcion/watchpolar/`, en polaracq, usuario `teradm`:
    pasada dispara primero un cierre en cero bytes, el "Invalid file" del log—, hace `scp` a
    stratus (`lanotadm@192.168.124.211:/data/input/polar/raw/`) y después
    `ssh … /home/lanotadm/bin/recibe.sh <nombre>`, con el nombre solo.
-3. El `recibe.sh` de stratus (`referencia/recepcion/recibe.sh`) manda `chain2`/`chain6` a `cspp.sh`,
+3. El `recibe.sh` de stratus (`recepcion/recibe.sh`) manda `chain2`/`chain6` a `cspp.sh`,
    `chain4` a tsom03 y `chain5` a `metop2.sh`.
 
 La copia de `copypolar.sh` que corre en polaracq solo difiere de la de 2022 en el mensaje del
-log. La versión corregida está en `referencia/recepcion/watchpolar/copypolar.sh` desde el
+log. La versión corregida está en `recepcion/watchpolar/copypolar.sh` desde el
 2026-12-02, **sin instalar**: revisa la copia, reintenta y registra los errores, y trae apagada la
 copia directa a tahan que pide 0.4.
 
