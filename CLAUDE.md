@@ -33,9 +33,10 @@ y en `docs/plan_metop.md`.
    corrupta no tire la pasada (dos de los tres `.fallido`), y por qué **ningún sondeo de
    METOP-B pasa el control de calidad** (sospecha: canales 6 y 15 de AMSU-A, vacíos).
 4. **La rama JPSS vieja sigue viva para NOAA-20** (descubierto el 2026-11-27; estado,
-   corrección al inicio de "2026-11-04"). Para apagarla: quitar las líneas 50–51 de
-   `~lanotadm/bin/recibe.sh` en stratus (no el reenvío a tahan) y luego el cron de
-   `almacena_polar.sh -s npp_jpss`. Hasta entonces, stratus no se puede reinstalar.
+   corrección al inicio de "2026-11-04"). Para apagarla: en
+   `~lanotadm/bin/recibe.sh` de stratus, cambiar la línea 51 (la que lanza `cspp.sh`) por `:`,
+   sin borrar la 50 ni la 51, porque la 52 es un `elif` y quedaría suelto (no tocar el reenvío
+   a tahan); y luego quitar el cron de `almacena_polar.sh -s npp_jpss`. Hasta entonces, stratus no se puede reinstalar.
    Antes, avisar a CENAPRED, que baja ACSPO de `npp-jpss1` (estado, "2026-12-02").
 5. **Instalar el `copypolar.sh` nuevo en polaracq, después del 2026-12-09** (pasos en
    `recepcion/README.md`; lo que sigue, en el estado, "2026-12-02: la recepción"). No activar

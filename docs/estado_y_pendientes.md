@@ -23,6 +23,36 @@ que describen la primera fase de la migración y ya no reflejan cómo corre la c
 
 ---
 
+## 2026-12-02: kawak, sin los guiones viejos que pisaban `polar/jpss`
+
+En el cron de `lanotadm` en kawak se comentaron, hacia las 22:00 CST, las dos tareas que hacían
+vistas de JPSS con los productos de la cadena vieja:
+
+- `polar2jpeg.sh truecolor dynamic_dnb flood`, cada hora;
+- `crea_vistas_viirs.sh`, cada hora.
+
+Leían de `/dataservice/npp-jpss1`, pero escribían en `/var/www/html/polar/jpss/viirs`, que es donde
+publica `publicar_kawak.sh`. Las vistas de NOAA-20 se llaman igual en las dos cadenas, y la de la
+vieja podía quedar encima: como es más reciente, `--update` ya no la reemplaza. En los últimos 4 días
+había cuatro distintas de las de `/dataservice/jpss/vistas` (SST, DNB, incendios y AOD). La de DNB
+del 2 de diciembre a las 08:20 UTC pesaba 0.2 MB en la web y 1.7 MB en `/dataservice`. Esas cuatro
+no se corrigieron.
+
+- **Dejan de publicarse en kawak** las nubes de CLAVR-x y la inundación `WATER_…` de la cadena vieja.
+  Sus equivalentes son las nubes JRR y `noaa20_viirs_flood_…`.
+- **En `/dataservice` no había choque**: la vieja escribe en `npp-jpss1` y `noaa-metop`, y la nueva en
+  `jpss` y `metop`. La rama JPSS de stratus sigue corriendo.
+- **METOP no cambia**: `crea_vistas_metop.sh` sigue activo y escribe en su propio árbol.
+
+Por comprobar el 2026-12-03: que las pasadas nuevas de NOAA-20 sean idénticas en kawak y en
+`/dataservice/jpss/vistas`.
+
+Antes de apagar la rama JPSS de stratus, además de CENAPRED, **ver con Uriel el AFAI histórico**:
+saca los SDR de los tar de `/depot/polar/npp_jpss/viirs`, que dejarían de crecer, y `archivar.sh`
+guarda los crudos, no los SDR.
+
+---
+
 ## 2026-12-02: la recepción, revisada; `copypolar.sh` nuevo, sin instalar
 
 La recepción pasó de `referencia/` a `recepcion/`, con su README, `terascan/` y el plan de conexión
@@ -760,9 +790,11 @@ los archivos después con `chown`.
 > (NOAA-20) y `chain4-`, y `cspp.sh` sigue disparando en tsom03 Polar2Grid, incendios, ASCI,
 > NUCAPS, ACSPO, inundaciones y CLAVR-x: el log de CLAVR-x de NOAA-20 del 27 a las 19:25 UTC
 > terminó bien. `almacena_polar.sh -s npp_jpss` sigue en cron a las 06:00 y archiva lo que
-> produce (en `/depot/polar/npp_jpss` hay tars hasta el día 330). Para apagarla falta quitar
-> esas dos líneas de `recibe.sh` (el reenvío a tahan, que va antes, se queda) y después el
-> cron de `almacena_polar.sh -s npp_jpss`. La frase original sigue abajo, como registro.
+> produce (en `/depot/polar/npp_jpss` hay tars hasta el día 330). Para apagarla falta
+> cambiar la línea 51 de `recibe.sh` por `:` (el reenvío a tahan, que va antes, se queda) y
+> después quitar el cron de `almacena_polar.sh -s npp_jpss`. **Corregido el 2026-12-02**: aquí
+> decía quitar las líneas 50 y 51, pero la 52 es un `elif` y quedaría suelto; el error de
+> sintaxis dejaría sin procesar también METOP en la cadena vieja. La frase original sigue abajo, como registro.
 
 La rama JPSS de la cadena vieja (`cspp.sh` en stratus) ya no corre. METOP sigue aparte, en la
 vieja, y en kawak vive en otro árbol: `polar/jpss` es solo nuestro. En `/dataservice` no cambia
