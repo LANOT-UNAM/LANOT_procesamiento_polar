@@ -40,6 +40,15 @@ día** en `npp_jpss/`, casi todo el nivel 1 de VIIRS (475 GB en la última seman
 quitar de stratus el cron de `almacena_polar.sh -s npp_jpss` (pendiente 4 de `CLAUDE.md`).
 Ese script además guarda cada NUCAPS en su propio directorio.
 
+**El orden importa** (revisado en stratus el mismo día). En el cron de `lanotadm`, a las 06:00,
+siguen `almacena_polar.sh -s npp_jpss`, `-s aqua_terra` y `-s noaa_metop`. Solo el primero
+escribe algo: 129 tars en su última corrida; los otros dos, 0. `almacena_polar_raw.sh` está
+comentado desde el 2026-11-21. `almacena_polar.sh` lee de `/data/output/npp_jpss`, que es
+la salida de `cspp.sh`, y **borra cada original que mete en un tar**. Además, solo toma días UTC
+cerrados. Así que primero se apaga `cspp.sh` (línea 51 de `recibe.sh`), luego se le dejan dos
+días al cron para que vacíe lo último, y solo entonces se quita. Al revés, `/data/output/npp_jpss`
+se queda con lo que haya y nadie lo borra.
+
 Otras notas:
 
 - **Aqua (`chain5`, ~3 GB al día) entra con los crudos**, aunque no es de esta cadena, porque
