@@ -55,8 +55,9 @@ Otras notas:
   f006 y f009 del ciclo 00Z o 12Z. En las tardías (después de las 09 o las 21 UTC) el log
   lista todo lo que buscó, no lo que usó; por la hora tienen que ser f003 y f006 del 06Z o
   18Z. Los otros cuatro —f003 de 00Z y 12Z, f009 de 06Z y 18Z— caen a las 03 o las 15 UTC, a
-  horas de cualquier pasada de JPSS: ~2.1 GB al día que se podrían dejar fuera con el filtro
-  de exclusión. Sin decidir.
+  horas de cualquier pasada de JPSS: ~2.1 GB al día. **Decidido el mismo día: quedan fuera**,
+  con el filtro de exclusión de la serie `ancillary`. Sobre los archivos reales del 7 de
+  diciembre, el filtro saca justo esos cuatro, y el ancillary del día baja a 5.8 GB.
 
 ---
 

@@ -8,6 +8,10 @@
 #     software de la versión (las instantáneas de abajo), se regenera toda la
 #     cadena. El ancillary es lo que se pierde sin remedio: el GFS, los TLE, la
 #     autocalibración de VIIRS. Pesa ~7.5 GB al día; los crudos, ~15.
+#   - Del GFS de ATMOS (0.25°, f003–f009 de cada ciclo) no entran los cuatro
+#     que caen a las 03 o las 15 UTC —f003 de 00Z y 12Z, f009 de 06Z y 18Z—,
+#     lejos de cualquier pasada de JPSS: ~2.1 GB al día (2026-12-08). Si algún
+#     día se procesa un satélite con otro horario, revisar este filtro.
 #   - Lo que el ancillary tiene de fijo —las LUTs de SDR, leapsec.dat, los
 #     cachés de ACSPO— va como instantánea y no por día: sus archivos tienen
 #     mtime de 2025 o antes, y el modo "dia" no los vería nunca. Sin las LUTs no
@@ -53,7 +57,7 @@
 
 # serie	modo	origen	destino	incluir	excluir	compresión
 crudos	dia	/datawork/input/polar/raw	raw	^chain	-	zst
-ancillary	dia	/data/ancillary	ancillary	-	(^|/)(active_fire_cache|index)/|\.lock$|^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)/	-
+ancillary	dia	/data/ancillary	ancillary	-	(^|/)(active_fire_cache|index)/|\.lock$|^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)/|^atmos/gfs\.t(00z|12z)\.pgrb2\.0p25\.f003\.|^atmos/gfs\.t(06z|18z)\.pgrb2\.0p25\.f009\.	-
 ancillary-fijo	instantanea	/data/ancillary	software/ancillary	^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)$	-	zst
 logs	dia	/var/log/lanot/polares	logs	^[0-9]{8}_[0-9]{6}_.*\.log$	-	zst
 jpss-vistas	dia_subdirs	/data/output/jpss/vistas	jpss/vistas	-	-	-
