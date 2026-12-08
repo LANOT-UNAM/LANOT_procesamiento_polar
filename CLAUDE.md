@@ -40,11 +40,10 @@ y en `docs/plan_metop.md`.
       por `:`, sin borrarla, porque la 52 es un `elif` y quedaría suelto. Si METOP se apaga
       el mismo día, cambiar también la 53 (`metop2.sh`), o comentar el bloque entero, de la 50
       a la 54. El reenvío a tahan va antes y no se toca.
-   2. Dejar correr **dos días más** el cron de `almacena_polar.sh -s npp_jpss`: además de
-      archivar, **borra** lo que archiva de `/data/output/npp_jpss` de stratus, y solo toma días
-      UTC cerrados. Si se quita antes, lo último de `cspp.sh` se queda ahí para siempre.
-   3. Quitar ese cron. Los de `-s aqua_terra` y `-s noaa_metop` no archivan nada desde
-      noviembre (0 tars) y pueden salir ya.
+   2. Dos días después, quitar de su cron el `find … /data/output/npp_jpss … -delete`, que desde
+      el 2026-12-08 sustituye a `almacena_polar.sh -s npp_jpss`: ya no se archiva, solo se
+      limpia (estado, "2026-12-08"). Los de `-s aqua_terra` y `-s noaa_metop` no archivan nada
+      desde noviembre (0 tars) y pueden salir ya.
 
    Hasta entonces, stratus no se puede reinstalar.
 5. **Instalar el `copypolar.sh` nuevo en polaracq, después del 2026-12-09** (pasos en

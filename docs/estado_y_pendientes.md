@@ -49,6 +49,22 @@ cerrados. Así que primero se apaga `cspp.sh` (línea 51 de `recibe.sh`), luego 
 días al cron para que vacíe lo último, y solo entonces se quita. Al revés, `/data/output/npp_jpss`
 se queda con lo que haya y nadie lo borra.
 
+**Hecho el mismo día: la cadena vieja ya no archiva.** `/data/output/npp_jpss` es solo una carpeta
+de paso hacia `/depot`: `cspp.sh` copia ahí lo que produce (los `cp -uv … $*_PETA`), y en `~/bin`
+nada más que `almacena_polar.sh` lee de ella. En el crontab de `lanotadm` en stratus, la línea de
+`almacena_polar.sh -s npp_jpss` quedó comentada y en su lugar va, a la misma hora (06:00, stratus
+está en UTC):
+
+```
+find /data/output/npp_jpss -type f \( -name "*.h5" -o -name "*.hdf" -o -name "*.PDS" -o -name "*.nc" \) -mtime +1 -mtime -15 -delete
+```
+
+Respaldo del crontab en `~lanotadm/respaldos/crontab_20261208_211934`. Los tipos y la ventana
+están acotados a propósito. La primera versión (`-type f -mtime +1`) habría borrado **414 mil
+archivos, unos 2.2 TB, que vienen desde marzo de 2023**: vistas `.png` de ATMS, OMPS y CrIS, y
+`.tif` y `.txt` de VIIRS, que `almacena_polar.sh` nunca tomó. No están en `/depot`, y si se
+borran o no es decisión aparte. Se corrigió antes de que corriera.
+
 Otras notas:
 
 - **Aqua (`chain5`, ~3 GB al día) entra con los crudos**, aunque no es de esta cadena, porque
