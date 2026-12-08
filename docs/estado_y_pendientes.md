@@ -44,8 +44,12 @@ no se corrigieron.
   `jpss` y `metop`. La rama JPSS de stratus sigue corriendo.
 - **METOP no cambia**: `crea_vistas_metop.sh` sigue activo y escribe en su propio árbol.
 
-Por comprobar el 2026-12-03: que las pasadas nuevas de NOAA-20 sean idénticas en kawak y en
-`/dataservice/jpss/vistas`.
+**Comprobado el 2026-12-08**: todas las vistas de NOAA-20 que hay en kawak desde el 3 de diciembre
+son idénticas byte a byte a su origen (son copias de `rsync`, así que aquí `cmp` sí sirve). Son 364
+contra `/dataservice/jpss/vistas` y otras 21 contra `/data/output/jpss/vistas` de tahan. Esas 21
+son de la pasada del 3 a las 08:01 UTC, que la retención de 5 días ya había podado de `/dataservice`.
+No falta ninguna, y desde el cambio la cadena vieja no ha escrito nada en `polar/jpss`. En el
+crontab siguen comentadas las dos tareas; `crea_vistas_metop.sh` sigue activo.
 
 Antes de apagar la rama JPSS de stratus, además de CENAPRED, **ver con Uriel el AFAI histórico**:
 saca los SDR de los tar de `/depot/polar/npp_jpss/viirs`, que dejarían de crecer, y `archivar.sh`
