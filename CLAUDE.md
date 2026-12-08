@@ -106,8 +106,8 @@ sudo ./scripts/instalar.sh
 
 **Qué se archiva lo decide qué se puede regenerar** (estado, "2026-11-21: el archivo en
 `/depot`"). El ancillary dinámico —GFS, TLE, autocalibración— es lo que se pierde sin remedio;
-con él y los crudos se regenera todo, y por eso el nivel 1 de JPSS (~70 GB al día) **no** se
-archiva. `/depot` estaba al 96 % al empezar: antes de agregar una serie a `archivo.tsv`,
+con él y los crudos se regenera todo, y por eso **no** se archivan ni el nivel 1 (~70 GB al día
+de JPSS) ni el 2 (desde el 2026-12-08: solo lo indispensable). `/depot` estaba al 96 % al empezar: antes de agregar una serie a `archivo.tsv`,
 medir cuánto pesa al día.
 
 **Estado y pendientes**: `docs/estado_y_pendientes.md` es el documento vivo — qué eslabón se ha probado con datos reales, qué falta y qué preguntas siguen abiertas. `docs/plan_metop.md` es el plan para integrar METOP-B/C, todavía por discutir con quien armó la rama vieja. Los otros dos documentos de `docs/` describen la primera fase de la migración y ya no reflejan cómo corre la cadena.

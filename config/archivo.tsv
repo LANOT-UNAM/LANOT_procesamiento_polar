@@ -1,15 +1,13 @@
 # Qué se archiva en /depot y cómo. La lee scripts/archivar.sh, en cron diario.
 #
-# El criterio (decidido el 2026-11-21, ver docs/estado_y_pendientes.md): guardar
-# lo que NO se puede regenerar, y lo que se usa sin reprocesar.
+# El criterio (decidido el 2026-11-21 y endurecido el 2026-12-08, ver
+# docs/estado_y_pendientes.md): guardar solo lo indispensable, lo que NO se puede
+# regenerar.
 #
 #   - Los crudos y el ancillary que cambia con el tiempo. Con eso, más el
 #     software de la versión (las instantáneas de abajo), se regenera toda la
 #     cadena. El ancillary es lo que se pierde sin remedio: el GFS, los TLE, la
 #     autocalibración de VIIRS. Pesa ~7.5 GB al día; los crudos, ~15.
-#   - Los productos de nivel 2 chicos, para usarlos sin reprocesar. NO van:
-#     el GFS interpolado de ATMOS (NWP_GFS-*, 78 GB al día, que es entrada y
-#     no producto) ni LSR (11.5 GB al día, que se regenera de lo anterior).
 #   - Lo que el ancillary tiene de fijo —las LUTs de SDR, leapsec.dat, los
 #     cachés de ACSPO— va como instantánea y no por día: sus archivos tienen
 #     mtime de 2025 o antes, y el modo "dia" no los vería nunca. Sin las LUTs no
@@ -19,8 +17,11 @@
 #   - Los logs de cada corrida, que son la fuente de las métricas.
 #
 # NO se archivan el nivel 0 (se regenera de los crudos sin ancillary), el nivel
-# 1 de JPSS (~70 GB al día; se regenera del 0 con el ancillary guardado) ni los
-# GeoTIFF (se regeneran del 1 o del 2 en minutos).
+# 1 (~70 GB al día de JPSS; se regenera del 0 con el ancillary guardado), el
+# nivel 2 ni los GeoTIFF. Hasta el 2026-12-08 entraban también el nivel 2 de las
+# dos cadenas y el nivel 1 de METOP, "para usarlos sin reprocesar" (~27 GB al
+# día, 12 de ellos de ATMOS); se quitaron porque todo eso se regenera. Lo ya
+# archivado sigue en jpss/level2, metop/level1 y metop/level2.
 #
 # Columnas, separadas por tabulador:
 #
@@ -55,10 +56,7 @@ crudos	dia	/datawork/input/polar/raw	raw	^chain	-	zst
 ancillary	dia	/data/ancillary	ancillary	-	(^|/)(active_fire_cache|index)/|\.lock$|^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)/	-
 ancillary-fijo	instantanea	/data/ancillary	software/ancillary	^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)$	-	zst
 logs	dia	/var/log/lanot/polares	logs	^[0-9]{8}_[0-9]{6}_.*\.log$	-	zst
-jpss-l2	dia_subdirs	/data/output/jpss/level2	jpss/level2	-	^lsr/|NWP_GFS-	-
 jpss-vistas	dia_subdirs	/data/output/jpss/vistas	jpss/vistas	-	-	-
-metop-l1	dia_subdirs	/data/output/metop/level1	metop/level1	-	-	-
-metop-l2	dia_subdirs	/data/output/metop/level2	metop/level2	-	-	-
 metop-vistas	dia_subdirs	/data/output/metop/vistas	metop/vistas	-	-	-
 contenedores	instantanea	/opt/containers	software/contenedores	\.sif$	-	-
 estatico	instantanea	/data/opt	software/estatico	-	-	zst

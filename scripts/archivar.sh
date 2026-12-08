@@ -1,8 +1,7 @@
 #!/bin/bash
 # ==============================================================================
 # archivar.sh — archivo a largo plazo en /depot de lo que la cadena no puede
-# regenerar: crudos, ancillary, productos chicos de nivel 2, vistas, logs y el
-# software de cada versión.
+# regenerar: crudos, ancillary, vistas, logs y el software de cada versión.
 #
 # Para cron, diario, después de que limpiar.sh haya hecho lo suyo y lejos de las
 # tandas de pasadas (07-09 y 19-21 UTC). 05:30 CST son las 11:30 UTC:

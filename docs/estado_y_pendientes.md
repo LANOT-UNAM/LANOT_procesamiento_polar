@@ -23,6 +23,43 @@ que describen la primera fase de la migración y ya no reflejan cómo corre la c
 
 ---
 
+## 2026-12-08: el archivo en `/depot`, solo lo indispensable
+
+Revisado en tahan. `archivar.sh` corre bien: el 8 escribió 32 partes, 41 GB, sin errores, y
+quedan 49 TB libres en `/depot`, que está al 95 %. Del 2 al 6 de diciembre, cada crudo del
+buzón está en su tar.
+
+**Decidido**: se archiva solo lo que no se puede regenerar. Salen de `config/archivo.tsv` el
+nivel 2 de las dos cadenas y el nivel 1 de METOP, unos 27 GB al día (12 de ellos de ATMOS y
+2.3 del IASI 1C). Quedan los crudos (~12 GB al día), el ancillary, los logs, las vistas y las
+instantáneas de software. Lo ya archivado de nivel 1 y 2 se queda en `/depot`. Entra a
+operación con el próximo `instalar.sh`.
+
+Lo que más pesa en `/depot` no es nuestro: **la rama JPSS vieja todavía archiva unos 70 GB al
+día** en `npp_jpss/`, casi todo el nivel 1 de VIIRS (475 GB en la última semana). Se acaba al
+quitar de stratus el cron de `almacena_polar.sh -s npp_jpss` (pendiente 4 de `CLAUDE.md`).
+Ese script además guarda cada NUCAPS en su propio directorio.
+
+Otras notas:
+
+- **Aqua (`chain5`, ~3 GB al día) entra con los crudos**, aunque no es de esta cadena, porque
+  el patrón es `^chain`. Nadie más lo archiva desde el 2026-11-20, así que es su único
+  registro. Se deja.
+- **Crudos viejos**: `raw/` va desde 2019 (~10 TB). Hasta el día 324 son los `-polar.tgz` del
+  script de stratus; del 315 en adelante, los nuestros (diez días en los dos formatos).
+  `raw/2026/53/2026365-polar.tgz` es del 31 de diciembre de **2025**: el script viejo le puso
+  mal el año.
+- **El ancillary, ~9 GB al día**, son casi todo GFS: 6.3 GB del de ATMOS (0.25°, 12 archivos:
+  f003–f009 de los cuatro ciclos), 1.4 del de HEAP (0.5°) y 0.2 del de ACSPO (1°). Son tres
+  resoluciones, no copias. Según los logs del 3 al 7, ATMOS usa en una pasada normal solo
+  f006 y f009 del ciclo 00Z o 12Z. En las tardías (después de las 09 o las 21 UTC) el log
+  lista todo lo que buscó, no lo que usó; por la hora tienen que ser f003 y f006 del 06Z o
+  18Z. Los otros cuatro —f003 de 00Z y 12Z, f009 de 06Z y 18Z— caen a las 03 o las 15 UTC, a
+  horas de cualquier pasada de JPSS: ~2.1 GB al día que se podrían dejar fuera con el filtro
+  de exclusión. Sin decidir.
+
+---
+
 ## 2026-12-02: kawak, sin los guiones viejos que pisaban `polar/jpss`
 
 En el cron de `lanotadm` en kawak se comentaron, hacia las 22:00 CST, las dos tareas que hacían
