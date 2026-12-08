@@ -724,9 +724,19 @@ para avisar a quien descarga.
 3. **Criterios**, que son los que el script revisa: la nueva tiene todo lo que sacó la vieja;
    contadores y Level 0 idénticos; AMSU-A y MHS a ≤ 0.05 K; AVHRR idéntico en el 1B y, en los
    GeoTIFF, en el infrarrojo; los mismos gránulos
-   de sondeo y al menos los mismos FOR aceptados. Fuera de lo explicado arriba: canales 3, 4 y 8
+   de sondeo y al menos los mismos FOR aceptados. Fuera de lo explicado arriba: canales 3, 4, 5 y 8
    de AMSU-A en METOP-C, visibles de METOP-B y el ángulo solar de los GeoTIFF visibles. El 2 de
    diciembre, los siete en verde.
+
+   **El lunes 7 no se corrió; se corrió el 8** (13 pasadas de cada satélite, del 3 al 8). Seis en
+   verde y uno en rojo: **el canal 5 de AMSU-A en METOP-C**, hasta 1.07 K, en 4 de las 13 pasadas.
+   Es la misma causa que el 3, el 4 y el 8. La 48 baja el mínimo de cuentas del blanco interno del
+   canal 5 de 13500 a 13000, y el instrumento ya ronda ese umbral. En esas pasadas, la vieja marca
+   el canal 5 como mal calibrado (`chanqual` distinto de 0) en 13 a 61 barridos de 64 a 84. La
+   nueva marca, como en el canal 3, que no cambió, solo de 6 a 8. En el canal 5 la vieja tiene
+   hasta 18 puntos menos de datos válidos (81.0 % contra 98.8 % el 7 a las 16:08 UTC), y los que
+   tiene difieren por la calibración. Es lo anunciado arriba ("esto se va a repetir"), y le toca a la vieja, no a la
+   nueva. El 5 entra en lo explicado de `comparar_metop.py`; con eso, los siete en verde.
 4. **Avisar a CENAPRED** (`132.248.15.84`) que `noaa-metop` se cierra y que use `metop`.
 5. **El día 9**: comentar la rama `chain6-` de `recibe.sh` en stratus (sin tocar el reenvío a
    tahan), quitar de kawak el cron de `crea_vistas_metop.sh` y apuntar la página a

@@ -17,8 +17,8 @@
 #   Sondeos    mismos gránulos NUCAPS-EDR y FOR aceptados (Quality_Flag 0)
 #
 # No cuentan en contra las diferencias ya explicadas (plan_metop.md, "Vieja
-# contra nueva"): canales 3, 4 y 8 de AMSU-A en METOP-C, porque la vieja usa
-# amsua_clparams.dat v47, y los visibles de METOP-B, porque perdió sus
+# contra nueva"): canales 3, 4, 5 y 8 de AMSU-A en METOP-C, porque la vieja
+# usa amsua_clparams.dat v47 (el 5, visto el 2026-12-08), y los visibles de METOP-B, porque perdió sus
 # coeficientes en agosto; y los GeoTIFF visibles de los dos satélites, que la
 # nueva divide entre el coseno del ángulo cenital solar. Se informan igual.
 #
@@ -48,7 +48,7 @@ SATELITE = {"M01": "METOP-B", "M03": "METOP-C"}
 TOLERANCIA_K = 0.05
 # Diferencias explicadas: (satélite, instrumento) → canales o bandas
 EXPLICADO = {
-    ("M03", "amsua"): {3, 4, 8},
+    ("M03", "amsua"): {3, 4, 5, 8},
     ("M01", "avhrr"): {"1", "2", "3a"},
 }
 
