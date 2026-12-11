@@ -23,6 +23,27 @@ que describen la primera fase de la migración y ya no reflejan cómo corre la c
 
 ---
 
+## 2026-12-11: el archivo polar, por día del año y sin tar (sin desplegar)
+
+Decidido con la reorganización del depot (`LANOT_cluster/depot`): el mismo árbol que GOES.
+
+- **Sin carpeta de semana** desde `ARCHIVO_SIN_SEMANA_DESDE` (2027-01-01, para que 2026 quede
+  entero como está): `<destino>/<año>/<JJJ>/` o `<destino>/<año>/<prefijo>-<AAAAJJJ>.tar`.
+- **Modo `suelto`** en `archivar.sh`: crudos (un `.zst` por pasada), ancillary y vistas van
+  archivo por archivo, sin tar. Uriel lo pidió para los crudos de VIIRS: una pasada se saca sin
+  leer los ~11 GB del día. Solo los logs (~43 archivos de unos KB al día) siguen en tar.
+- **`restaurar.sh` sale de este repositorio**: vive en `LANOT_cluster/depot` y se instala en
+  `/opt/lanot/depot`, porque también saca SUVI, EXIS y GLM de GOES. Lee las tres formas (suelto,
+  tar sin semana y tar con semana) y los `.tgz` de stratus. `prueba_restauracion.sh` lo toma de
+  ahí (`RESTAURAR`).
+- `scripts/prueba_archivar.sh`: archivar y restaurar de punta a punta en un temporal, antes y
+  después del corte; 0 fallas el 2026-12-11.
+
+Para desplegar: instalar `/opt/lanot/depot` en tahan, luego `sudo ./scripts/instalar.sh` aquí.
+Hasta el 2027-01-01 `archivar.sh` escribe exactamente como hoy.
+
+---
+
 ## 2026-12-08: el archivo en `/depot`, solo lo indispensable
 
 Revisado en tahan. `archivar.sh` corre bien: el 8 escribió 32 partes, 41 GB, sin errores, y

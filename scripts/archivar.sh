@@ -28,8 +28,21 @@
 #   - El día de un archivo es el de su mtime, en UTC: nunca se escapa uno por un
 #     nombre que no se supo leer.
 #
-# Recuperar: localizar con  grep -l NOMBRE /depot/polar/<destino>/*/*/*.idx
-# y extraer con  tar -xf <tar> MIEMBRO  (o tar -I zstd -xf, para los .tar.zst).
+# Árbol (decidido el 2026-12-11, igual que GOES en /depot): por día del año y
+# sin carpeta de semana, desde ARCHIVO_SIN_SEMANA_DESDE (2027-01-01: 2026 queda
+# entero con semana). Lo anterior se queda donde está; restaurar.sh lee las dos.
+#
+#   modo dia     <destino>/<año>/<prefijo>-<AAAAJJJ>[.N].tar[.zst] + .idx
+#   modo suelto  <destino>/<año>/<JJJ>/<ruta relativa>[.zst], sin tar: un
+#                archivo se saca sin leer el día entero (petición de Uriel para
+#                los crudos de VIIRS). Comprimido archivo por archivo si la tabla
+#                lo pide. Antes del corte, el modo suelto escribe como "dia".
+#   antes        <destino>/<año>/<semana>/<prefijo>-<AAAAJJJ>[.N].tar[.zst]
+#
+# Regla para elegir: suelto, salvo que sean muchos archivos chicos (los logs).
+#
+# Recuperar: /opt/lanot/depot/restaurar.sh (LANOT_cluster/depot), que lee los
+# tres árboles de arriba.
 #
 # Códigos de salida: 0 todo bien, 1 algún error (el resto de las series sigue).
 #
@@ -42,6 +55,7 @@
 #   ARCHIVO_RESERVA_GB  Espacio libre mínimo a dejar en el montaje (def. 2000)
 #   ARCHIVO_ZSTD        Compresor          (def. "zstd -T4 -3")
 #   ARCHIVO_LOCK        Candado propio     (def. /data/tmp/archivar.corrida.lock)
+#   ARCHIVO_SIN_SEMANA_DESDE  Primer día sin carpeta de semana (def. 2027-01-01)
 # ==============================================================================
 
 set -uo pipefail
@@ -56,6 +70,7 @@ VENTANA="${ARCHIVO_VENTANA:-10}"
 RESERVA_GB="${ARCHIVO_RESERVA_GB:-2000}"
 ZSTD="${ARCHIVO_ZSTD:-zstd -T4 -3}"
 LOCK="${ARCHIVO_LOCK:-/data/tmp/archivar.corrida.lock}"
+SIN_SEMANA_DESDE="${ARCHIVO_SIN_SEMANA_DESDE:-2027-01-01}"
 
 # Al fondo de la cola de disco y de CPU. Se reejecuta una sola vez.
 if [ -z "${_ARCHIVAR_IONICE:-}" ] && command -v ionice >/dev/null; then
@@ -158,6 +173,32 @@ cabe() {
 
 semana() { printf "%02d" $(( 10#$(date -d "$1" +%j) / 7 + 1 )); }
 
+# Directorio de los paquetes de un día: con semana antes del corte, sin ella después.
+dir_dia() {
+    local destino="$1" dia="$2"
+    if [[ "$dia" < "$SIN_SEMANA_DESDE" ]]; then
+        echo "$RAIZ/$destino/${dia:0:4}/$(semana "$dia")"
+    else
+        echo "$RAIZ/$destino/${dia:0:4}"
+    fi
+}
+
+# Lo que ya está archivado de un día, en cualquiera de sus formas: miembros de
+# los índices (con y sin semana) y archivos sueltos (sin el .zst). Así ni un
+# cambio de corte ni de modo vuelve a guardar lo que ya se guardó.
+ya_archivado() {
+    local destino="$1" dia="$2" anio jjj base
+    anio=${dia:0:4}; jjj=$(date -d "$dia" +%j)
+    base="${destino//\//.}-$anio$jjj"
+    {
+        cat "$RAIZ/$destino/$anio/$base".idx "$RAIZ/$destino/$anio/$base".*.idx \
+            "$RAIZ/$destino/$anio/$(semana "$dia")/$base".idx \
+            "$RAIZ/$destino/$anio/$(semana "$dia")/$base".*.idx 2>/dev/null | cut -f1
+        [ -d "$RAIZ/$destino/$anio/$jjj" ] &&
+            (cd "$RAIZ/$destino/$anio/$jjj" && find . -type f ! -name '.*' | sed 's|^\./||; s|\.zst$||')
+    } | sort -u
+}
+
 # Opciones de tar para (des)comprimir.
 tar_comp() { [ "$1" = "zst" ] && printf -- '-I\n%s\n' "$ZSTD"; }
 tar_lee()  { [ "$1" = "zst" ] && printf -- '-I\nzstd\n'; }
@@ -167,16 +208,16 @@ tar_lee()  { [ "$1" = "zst" ] && printf -- '-I\nzstd\n'; }
 # que todavía no estén en ningún índice de ese día.
 archivar_dia() {
     local serie="$1" origen="$2" destino="$3" dia="$4" lista="$5" comp="$6"
-    local anio jjj sem destdir prefijo base ya nuevos bytes n ext nombre tmp
+    local anio jjj destdir rel prefijo base ya nuevos bytes n ext nombre tmp
     anio=${dia:0:4}
     jjj=$(date -d "$dia" +%j)
-    sem=$(semana "$dia")
-    destdir="$RAIZ/$destino/$anio/$sem"
+    destdir=$(dir_dia "$destino" "$dia")
+    rel=${destdir#"$RAIZ/"}
     prefijo=${destino//\//.}
     base="$prefijo-$anio$jjj"
 
     ya="$TMP/ya"; nuevos="$TMP/nuevos"
-    cat "$destdir/$base".idx "$destdir/$base".*.idx 2>/dev/null | sort -u > "$ya"
+    ya_archivado "$destino" "$dia" > "$ya"
     # Solo lo que sigue existiendo: limpiar.sh pudo llevárselo entre el find y aquí.
     sort -u "$lista" | comm -23 - "$ya" | while IFS= read -r m; do
         [ -f "$origen/$m" ] && printf '%s\n' "$m"
@@ -198,7 +239,7 @@ archivar_dia() {
     fi
 
     if [ "$DRY_RUN" -eq 1 ]; then
-        printf "  [verificar] %-52s %6d archivos %9s GB\n" "$destino/$anio/$sem/$nombre$ext" "$n" "$(gb "$bytes")"
+        printf "  [verificar] %-52s %6d archivos %9s GB\n" "$rel/$nombre$ext" "$n" "$(gb "$bytes")"
         TOTAL_PARTES=$((TOTAL_PARTES + 1)); TOTAL_ARCHIVOS=$((TOTAL_ARCHIVOS + n)); TOTAL_BYTES=$((TOTAL_BYTES + bytes))
         return 0
     fi
@@ -214,7 +255,7 @@ archivar_dia() {
     mapfile -t opc < <(tar_comp "$comp")
     mapfile -t lee < <(tar_lee "$comp")
 
-    printf "  %-52s %6d archivos %9s GB… " "$destino/$anio/$sem/$nombre$ext" "$n" "$(gb "$bytes")"
+    printf "  %-52s %6d archivos %9s GB… " "$rel/$nombre$ext" "$n" "$(gb "$bytes")"
     if ! tar "${opc[@]}" -C "$origen" -cf "$tmp" --no-recursion --verbatim-files-from -T "$nuevos" 2> "$TMP/tar.err"; then
         echo "FALLÓ"; sed 's/^/      /' "$TMP/tar.err" | head -5
         rm -f "$tmp"; ERRORES=$((ERRORES + 1)); return 1
@@ -233,7 +274,63 @@ archivar_dia() {
     TOTAL_PARTES=$((TOTAL_PARTES + 1)); TOTAL_ARCHIVOS=$((TOTAL_ARCHIVOS + n)); TOTAL_BYTES=$((TOTAL_BYTES + bytes))
 }
 
-# Modos "dia" y "dia_subdirs": un solo find por fila, agrupado por (subdir, día).
+# Modo "suelto" (desde el corte): cada archivo de <lista> que no esté ya
+# archivado, a <destino>/<año>/<JJJ>/ con su ruta relativa. Se escribe en un
+# temporal con punto, se compara contra el original (descomprimido, si va .zst)
+# y solo entonces se pone en su nombre. Nunca se reescribe uno que ya esté.
+archivar_suelto() {
+    local serie="$1" origen="$2" destino="$3" dia="$4" lista="$5" comp="$6"
+    local anio jjj destdir ya nuevos bytes n m dst tmp ok=0 mal=0
+    anio=${dia:0:4}
+    jjj=$(date -d "$dia" +%j)
+    destdir="$RAIZ/$destino/$anio/$jjj"
+
+    ya="$TMP/ya"; nuevos="$TMP/nuevos"
+    ya_archivado "$destino" "$dia" > "$ya"
+    sort -u "$lista" | comm -23 - "$ya" | while IFS= read -r m; do
+        [ -f "$origen/$m" ] && printf '%s\n' "$m"
+    done > "$nuevos"
+
+    n=$(wc -l < "$nuevos")
+    [ "$n" -gt 0 ] || return 0
+    bytes=$(cd "$origen" && tr '\n' '\0' < "$nuevos" | xargs -0 stat -c %s | awk '{s += $1} END {print s + 0}')
+
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf "  [verificar] %-52s %6d archivos %9s GB\n" "$destino/$anio/$jjj/" "$n" "$(gb "$bytes")"
+        TOTAL_PARTES=$((TOTAL_PARTES + 1)); TOTAL_ARCHIVOS=$((TOTAL_ARCHIVOS + n)); TOTAL_BYTES=$((TOTAL_BYTES + bytes))
+        return 0
+    fi
+    # Sin comprimir es la cota alta de lo que se va a escribir.
+    if ! cabe "$bytes"; then
+        echo "  ❌ $serie $dia: $(gb "$bytes") GB no caben dejando $RESERVA_GB GB libres en $MONTAJE ($(libre_gb) GB)"
+        ERRORES=$((ERRORES + 1)); return 1
+    fi
+
+    printf "  %-52s %6d archivos %9s GB… " "$destino/$anio/$jjj/" "$n" "$(gb "$bytes")"
+    while IFS= read -r m; do
+        dst="$destdir/$m"; [ "$comp" = "zst" ] && dst="$dst.zst"
+        tmp="$(dirname "$dst")/.$(basename "$dst").tmp.$$"
+        if ! mkdir -p "$(dirname "$dst")"; then mal=$((mal + 1)); continue; fi
+        if [ "$comp" = "zst" ]; then
+            # shellcheck disable=SC2086
+            $ZSTD -q -c "$origen/$m" > "$tmp" 2> "$TMP/zst.err" \
+                && zstd -q -dc "$tmp" | cmp -s - "$origen/$m"
+        else
+            cp "$origen/$m" "$tmp" && cmp -s "$tmp" "$origen/$m"
+        fi
+        # mv -n: si apareció entre tanto (otra corrida), no se pisa.
+        if [ $? -eq 0 ] && touch -r "$origen/$m" "$tmp" && mv -n "$tmp" "$dst" && [ ! -e "$tmp" ]; then
+            ok=$((ok + 1))
+        else
+            echo; echo "    ❌ $m"; rm -f "$tmp"; mal=$((mal + 1))
+        fi
+    done < "$nuevos"
+    if [ "$mal" -eq 0 ]; then echo "ok"; else echo "  $ok bien, $mal con error"; ERRORES=$((ERRORES + 1)); fi
+    TOTAL_PARTES=$((TOTAL_PARTES + 1)); TOTAL_ARCHIVOS=$((TOTAL_ARCHIVOS + ok)); TOTAL_BYTES=$((TOTAL_BYTES + bytes))
+}
+
+# Modos "dia", "dia_subdirs", "suelto" y "suelto_subdirs": un solo find por
+# fila, agrupado por (subdir, día). El suelto antes del corte va como "dia".
 serie_dia() {
     local serie="$1" modo="$2" origen="$3" destino="$4" incluir="$5" excluir="$6" comp="$7"
     local filtrado="$TMP/filtrado" clave dia sub
@@ -248,7 +345,7 @@ serie_dia() {
             n = split($2, p, "/"); nombre = p[n]
             if (inc != "-" && nombre !~ inc) next
             if (exc != "-" && $2 ~ exc) next
-            if (ENVIRON["MODO"] == "dia_subdirs") {
+            if (ENVIRON["MODO"] ~ /_subdirs$/) {
                 if (n < 2) next                       # suelto en la raíz: no es de ningún subdir
                 sub_ = p[1]; m = substr($2, length(p[1]) + 2)
             } else { sub_ = "."; m = $2 }
@@ -260,12 +357,15 @@ serie_dia() {
     fi
     # Sustitución de proceso y no tubería: en una tubería el while corre en una
     # subshell y se perderían los contadores y los errores.
+    local fn
     while IFS=$'\t' read -r dia sub; do
         awk -F'\t' -v d="$dia" -v s="$sub" '$1 == d && $2 == s { print $3 }' "$filtrado" > "$TMP/lista"
+        fn=archivar_dia
+        [[ "$modo" == suelto* && ! "$dia" < "$SIN_SEMANA_DESDE" ]] && fn=archivar_suelto
         if [ "$sub" = "." ]; then
-            archivar_dia "$serie" "$origen" "$destino" "$dia" "$TMP/lista" "$comp"
+            $fn "$serie" "$origen" "$destino" "$dia" "$TMP/lista" "$comp"
         else
-            archivar_dia "$serie" "$origen/$sub" "$destino/$sub" "$dia" "$TMP/lista" "$comp"
+            $fn "$serie" "$origen/$sub" "$destino/$sub" "$dia" "$TMP/lista" "$comp"
         fi
     done < <(cut -f1,2 "$filtrado" | sort -u)
 }
@@ -346,7 +446,7 @@ while IFS=$'\t' read -r serie modo origen destino incluir excluir comp; do
     if [ -n "$SOLO" ] && [[ ",$SOLO," != *",$serie,"* ]]; then continue; fi
     echo "--- $serie ($modo): $origen → $RAIZ/$destino"
     case "$modo" in
-        dia|dia_subdirs) serie_dia "$serie" "$modo" "$origen" "$destino" "$incluir" "$excluir" "$comp" ;;
+        dia|dia_subdirs|suelto|suelto_subdirs) serie_dia "$serie" "$modo" "$origen" "$destino" "$incluir" "$excluir" "$comp" ;;
         instantanea)     serie_instantanea "$serie" "$origen" "$destino" "$incluir" "$excluir" "$comp" ;;
         *) echo "  ❌ modo desconocido: $modo"; ERRORES=$((ERRORES + 1)) ;;
     esac

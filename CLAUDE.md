@@ -103,9 +103,10 @@ sudo ./scripts/instalar.sh
 ./scripts/archivar.sh --verificar                 # qué archivaría y cuánto pesa
 ./scripts/archivar.sh --solo jpss-vistas --desde 2026-08-29   # rellenar hacia atrás
 
-# Sacar algo del archivo (lee los .idx; los .tgz de stratus los lista)
-./scripts/restaurar.sh -s ancillary -d 2026-11-16 -a 2026-11-17 -o /data/tmp/x/anc
-./scripts/restaurar.sh -s raw -d 2026-09-28 -p '^(\./)?chain1-10_pass10' -o /data/tmp/x/raw
+# Sacar algo del archivo (sueltos, .idx con y sin semana, .tgz de stratus).
+# restaurar.sh vive en LANOT_cluster/depot y se instala en /opt/lanot/depot.
+/opt/lanot/depot/restaurar.sh -s ancillary -d 2026-11-16 -a 2026-11-17 -o /data/tmp/x/anc
+/opt/lanot/depot/restaurar.sh -s raw -d 2026-09-28 -p '^(\./)?chain1-10_pass10' -o /data/tmp/x/raw
 
 # Regenerar una pasada vieja desde /depot, aislada (como lanotadm, fuera de racimos)
 ./scripts/prueba_restauracion.sh -f 2026-11-17 chain1-3_pass3             # ancillary del archivo

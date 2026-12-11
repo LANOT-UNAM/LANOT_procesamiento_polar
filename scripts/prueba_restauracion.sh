@@ -23,7 +23,8 @@
 #                  fecha de validez. Prueba que la pasada se puede reconstruir;
 #                  lo que se descargó queda contado en el informe.
 #
-# Los crudos salen siempre de /depot, con restaurar.sh: de los tar de
+# Los crudos salen siempre de /depot, con restaurar.sh (/opt/lanot/depot, de
+# LANOT_cluster): sueltos, de los tar de
 # archivar.sh o, si son de antes, de los .tgz de stratus (listarlos tarda).
 # La pasada corre con procesar_pasada.sh completo, en un árbol bajo /data/tmp
 # armado con arbol_aislado.sh, con su propio candado: el de producción no se
@@ -59,6 +60,7 @@
 #   PRUEBA_USUARIO     Usuario exigido (def. lanotadm; vacío para no exigir)
 #   PRUEBA_MIN_GB      Espacio libre mínimo en /data/tmp (def. 150)
 #   ARCHIVO_RAIZ       (def. /depot/polar)
+#   RESTAURAR          (def. /opt/lanot/depot/restaurar.sh)
 #
 # Sale en 0 si todas las pasadas terminan bien, nada cayó en producción y (modo
 # depot) no se bajó nada; en 1 si no; en 2 si no pudo empezar.
@@ -74,6 +76,7 @@ ANC_PRODUCCION="${ANC_PRODUCCION:-/data/ancillary}"
 PRUEBA_USUARIO="${PRUEBA_USUARIO-lanotadm}"
 PRUEBA_MIN_GB="${PRUEBA_MIN_GB:-150}"
 export ARCHIVO_RAIZ="${ARCHIVO_RAIZ:-/depot/polar}"
+RESTAURAR="${RESTAURAR:-/opt/lanot/depot/restaurar.sh}"
 
 # Lo que el ancillary tiene de fijo (archivo.tsv, fila ancillary-fijo)
 FIJO="incoming_luts common acspo_wisdom acspo_histogram SDR_4_1_DB"
@@ -101,9 +104,10 @@ case "$MODO_ANC" in depot|externo) ;; *) fallo_inicio "--anc es depot o externo"
 if [ -n "$PRUEBA_USUARIO" ] && [ "$(id -un)" != "$PRUEBA_USUARIO" ]; then
     fallo_inicio "Hay que correrla como $PRUEBA_USUARIO (ver la cabecera)"
 fi
-for s in restaurar.sh arbol_aislado.sh procesar_pasada.sh; do
+for s in arbol_aislado.sh procesar_pasada.sh; do
     [ -f "$SCRIPT_DIR/$s" ] || fallo_inicio "Falta $SCRIPT_DIR/$s"
 done
+[ -x "$RESTAURAR" ] || fallo_inicio "Falta $RESTAURAR (LANOT_cluster: sudo ./depot/instalar.sh)"
 mountpoint -q /depot || fallo_inicio "/depot no está montado"
 
 SELLO=$(date +%Y%m%dT%H%M%SZ)
@@ -138,7 +142,7 @@ echo; echo "--- 1. Crudos, de $ARCHIVO_RAIZ/raw"
 SIG=$(date -d "$FECHA +1 day" +%F)
 patron="^(\./)?($(IFS='|'; echo "${CRUDOS[*]}"))(_[0-9]{8}T[0-9]{6})?$"
 for d in "$FECHA" "$SIG"; do
-    "$SCRIPT_DIR/restaurar.sh" -s raw -d "$d" -p "$patron" -o "$BASE/raw/$d"
+    "$RESTAURAR" -s raw -d "$d" -p "$patron" -o "$BASE/raw/$d"
     [ $? -le 1 ] || true     # 3 = nada ese día, que es normal
 done
 RAWS=()
@@ -156,7 +160,7 @@ ANC="$BASE/anc"
 mkdir -p "$ANC"/{atmos,heap,acspo,mirs,active_fire_cache}
 if [ "$MODO_ANC" = "depot" ]; then
     ANT=$(date -d "$FECHA -1 day" +%F)
-    "$SCRIPT_DIR/restaurar.sh" -s ancillary -d "$ANT" -a "$SIG" -o "$ANC" \
+    "$RESTAURAR" -s ancillary -d "$ANT" -a "$SIG" -o "$ANC" \
         || fallo_inicio "No se pudo restaurar el ancillary del $ANT al $SIG"
     # El PolarWander del USNO es semanal y cada archivo vale 8 días: el SDR
     # pide también el de la semana anterior (el del 13 para una pasada del 20),
@@ -166,7 +170,7 @@ if [ "$MODO_ANC" = "depot" ]; then
     # Si no aparece (pasada de la primera semana del archivo), no se aborta:
     # lo bajará CSPP y la cuenta de descargados lo dirá.
     rc=0
-    "$SCRIPT_DIR/restaurar.sh" -s ancillary -d "$(date -d "$FECHA -8 day" +%F)" \
+    "$RESTAURAR" -s ancillary -d "$(date -d "$FECHA -8 day" +%F)" \
         -a "$(date -d "$FECHA -2 day" +%F)" -p 'off_USNO-PolarWander-' -o "$ANC" || rc=$?
     case $rc in
         0) ;;
@@ -175,7 +179,7 @@ if [ "$MODO_ANC" = "depot" ]; then
     esac
     # La versión más reciente de lo fijo: las LUTs se acumulan, y CSPP elige
     # por fecha de validez, no por la de la instantánea.
-    "$SCRIPT_DIR/restaurar.sh" -s software/ancillary --instantanea "$(date +%F)" -o "$ANC" \
+    "$RESTAURAR" -s software/ancillary --instantanea "$(date +%F)" -o "$ANC" \
         || fallo_inicio "No hay instantánea de software/ancillary (la fila ancillary-fijo de archivo.tsv tiene que haber corrido)"
 else
     for d in $FIJO; do

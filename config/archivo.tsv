@@ -30,13 +30,21 @@
 # Columnas, separadas por tabulador:
 #
 #   serie      nombre corto, para --solo y para el log.
-#   modo       dia           un tar por día UTC de mtime, en
-#                            <destino>/<año>/<semana>/<prefijo>-<AAAAJJJ>[.N].tar
+#   modo       suelto        cada archivo por separado, en
+#                            <destino>/<año>/<JJJ>/<ruta relativa>[.zst], por día
+#                            UTC de mtime. Nunca se reescribe uno que ya esté.
+#                            Para lo que se saca de uno en uno: crudos, vistas.
+#              dia           un tar por día UTC de mtime, en
+#                            <destino>/<año>/<prefijo>-<AAAAJJJ>[.N].tar
 #                            con su índice .idx al lado. Nunca se reescribe un tar:
 #                            lo que llegue tarde va a una parte nueva (.2, .3…).
-#              dia_subdirs   igual, pero cada subdirectorio del primer nivel es su
+#                            Para muchos archivos chicos (los logs).
+#              suelto_subdirs, dia_subdirs
+#                            igual, pero cada subdirectorio del primer nivel es su
 #                            propia serie (<destino>/<subdir>); para que un
 #                            producto se recupere sin abrir los de los demás.
+#              (Antes de ARCHIVO_SIN_SEMANA_DESDE, 2027-01-01, todo va como
+#              "dia" y con carpeta de semana: <año>/<semana>/. Ver archivar.sh.)
 #              instantanea   cada elemento del primer nivel (archivo o directorio)
 #                            se guarda entero en <destino>/<nombre>.<AAAAMMDD>, con
 #                            la fecha del mtime más reciente que contenga, si esa
@@ -46,8 +54,9 @@
 #              destino con '/' cambiadas por '.'.
 #   incluir    ERE sobre el NOMBRE del archivo; '-' = todos.
 #   excluir    ERE sobre la ruta RELATIVA al origen; '-' = ninguno.
-#   compresión zst o '-'. Solo donde gana: los HDF5, NetCDF y JPG ya vienen
-#              comprimidos; los crudos y los logs, no.
+#   compresión zst o '-'. Solo donde gana: los HDF5, NetCDF, GRIB2 y JPG ya
+#              vienen comprimidos; los crudos y los logs, no. En "suelto",
+#              archivo por archivo.
 #
 # Ojo con el desfase: un día se archiva cuando ya pasaron ARCHIVO_DESFASE días
 # (2) y se revisa ARCHIVO_VENTANA días (10) hacia atrás. La ventana tiene que ser
@@ -56,11 +65,11 @@
 # pierde.
 
 # serie	modo	origen	destino	incluir	excluir	compresión
-crudos	dia	/datawork/input/polar/raw	raw	^chain	-	zst
-ancillary	dia	/data/ancillary	ancillary	-	(^|/)(active_fire_cache|index)/|\.lock$|^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)/|^atmos/gfs\.t(00z|12z)\.pgrb2\.0p25\.f003\.|^atmos/gfs\.t(06z|18z)\.pgrb2\.0p25\.f009\.	-
+crudos	suelto	/datawork/input/polar/raw	raw	^chain	-	zst
+ancillary	suelto	/data/ancillary	ancillary	-	(^|/)(active_fire_cache|index)/|\.lock$|^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)/|^atmos/gfs\.t(00z|12z)\.pgrb2\.0p25\.f003\.|^atmos/gfs\.t(06z|18z)\.pgrb2\.0p25\.f009\.	-
 ancillary-fijo	instantanea	/data/ancillary	software/ancillary	^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)$	-	zst
 logs	dia	/var/log/lanot/polares	logs	^[0-9]{8}_[0-9]{6}_.*\.log$	-	zst
-jpss-vistas	dia_subdirs	/data/output/jpss/vistas	jpss/vistas	-	-	-
-metop-vistas	dia_subdirs	/data/output/metop/vistas	metop/vistas	-	-	-
+jpss-vistas	suelto_subdirs	/data/output/jpss/vistas	jpss/vistas	-	-	-
+metop-vistas	suelto_subdirs	/data/output/metop/vistas	metop/vistas	-	-	-
 contenedores	instantanea	/opt/containers	software/contenedores	\.sif$	-	-
 estatico	instantanea	/data/opt	software/estatico	-	-	zst
