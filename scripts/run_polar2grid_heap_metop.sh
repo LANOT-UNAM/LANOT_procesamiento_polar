@@ -378,6 +378,7 @@ if [ -f "$SITIOS_SKEWT" ]; then
     echo "--- Skew-T ---" >> "$LOG_FILE"
     mapfile -t NUCAPS_PASADA < <(find "$STAGING" -maxdepth 1 -name 'NUCAPS-EDR*.nc' -printf '/input_sounder/%f\n' | sort)
     s="${CLAVE#*_s}"
+    LINEAS_ANTES=$(wc -l < "$LOG_FILE")
     while IFS=$'\t' read -r omm clave lat lon nombre; do
         [[ "$omm" =~ ^[0-9]+$ ]] || continue
         codigo=0
@@ -393,6 +394,18 @@ if [ -f "$SITIOS_SKEWT" ]; then
                echo "  ⚠ Skew-T de $nombre falló (código $codigo)" | tee -a "$LOG_FILE" ;;
         esac
     done < "$SITIOS_SKEWT"
+    # Ninguna estación tuvo perfil y nada falló: se avisa, para que el monitor no
+    # lo tome por una pasada sin procesar. Se escribe aparte y se renombra, para
+    # que publicar_dataservice.sh no copie uno a medias.
+    if [ "$SKEWT_OK" -eq 0 ] && [ "$SKEWT_ERR" -eq 0 ] && [ "$SKEWT_SIN" -gt 0 ]; then
+        AVISO="${SAT_P2G}_skewt_sin-sondeo_${s:0:8}_${s:8:6}.txt"
+        LEJOS=$(tail -n "+$((LINEAS_ANTES + 1))" "$LOG_FILE" | grep -c 'por encima del límite' || true)
+        RECHAZADOS=$(tail -n "+$((LINEAS_ANTES + 1))" "$LOG_FILE" | grep -c 'Quality_Flag=' || true)
+        printf 'sitios sin sondeo: %s\nfuera de alcance: %s\nrechazados por calidad: %s\n' \
+            "$SKEWT_SIN" "$LEJOS" "$RECHAZADOS" > "$OUT_SKEWT/.$AVISO.tmp"
+        mv -f "$OUT_SKEWT/.$AVISO.tmp" "$OUT_SKEWT/$AVISO"
+        echo "  · Ningún Skew-T en la pasada: aviso $AVISO" | tee -a "$LOG_FILE"
+    fi
 else
     echo "  ⚠ Sin tabla de sitios ($SITIOS_SKEWT): no se dibujan Skew-T" | tee -a "$LOG_FILE"
 fi

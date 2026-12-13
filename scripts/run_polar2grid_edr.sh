@@ -1078,6 +1078,7 @@ vestir "Vistas de microondas" "$HOST_MIRS_TIF_OUT" /output_mirs_tif /output_mirs
 #
 # El nombre lleva el satélite como Polar2Grid, la estación (número OMM y clave) y
 # la hora del primer gránulo de NUCAPS, que es la misma de los mapas de sondeo.
+SKEWT_OK=0
 SKEWT_SIN=0
 SKEWT_ERR=0
 if [ "$SOUNDER_COUNT" -gt 0 ] && [ -f "$SITIOS_SKEWT" ]; then
@@ -1086,6 +1087,7 @@ if [ "$SOUNDER_COUNT" -gt 0 ] && [ -f "$SITIOS_SKEWT" ]; then
                                       -printf '/input_sounder/%f\n' | sort)
     s=$(basename "${NUCAPS_PASADA[0]}" | grep -oE '_s[0-9]{14}' | head -1 || true)
     s="${s#_s}"
+    LINEAS_ANTES=$(wc -l < "$LOG_FILE")
     case "$SAT" in
         j01) SAT_NOMBRE="NOAA-20" ;;
         j02) SAT_NOMBRE="NOAA-21" ;;
@@ -1101,12 +1103,24 @@ if [ "$SOUNDER_COUNT" -gt 0 ] && [ -f "$SITIOS_SKEWT" ]; then
             -o "/output_skewt/${SAT_VISTA}_atms-cris_skewt_${omm}_${clave}_${s:0:8}_${s:8:6}.svg" \
             < /dev/null || codigo=$?
         case "$codigo" in
-            0) ;;
+            0) SKEWT_OK=$((SKEWT_OK + 1)) ;;
             3) SKEWT_SIN=$((SKEWT_SIN + 1)) ;;
             *) SKEWT_ERR=$((SKEWT_ERR + 1))
                echo "  ⚠ Skew-T de $nombre falló (código $codigo)" | tee -a "$LOG_FILE" ;;
         esac
     done < "$SITIOS_SKEWT"
+    # Ninguna estación tuvo perfil y nada falló: se avisa, para que el monitor no
+    # lo tome por una pasada sin procesar. Se escribe aparte y se renombra, para
+    # que publicar_dataservice.sh no copie uno a medias.
+    if [ "$SKEWT_OK" -eq 0 ] && [ "$SKEWT_ERR" -eq 0 ] && [ "$SKEWT_SIN" -gt 0 ]; then
+        AVISO="${SAT_VISTA}_skewt_sin-sondeo_${s:0:8}_${s:8:6}.txt"
+        LEJOS=$(tail -n "+$((LINEAS_ANTES + 1))" "$LOG_FILE" | grep -c 'por encima del límite' || true)
+        RECHAZADOS=$(tail -n "+$((LINEAS_ANTES + 1))" "$LOG_FILE" | grep -c 'Quality_Flag=' || true)
+        printf 'sitios sin sondeo: %s\nfuera de alcance: %s\nrechazados por calidad: %s\n' \
+            "$SKEWT_SIN" "$LEJOS" "$RECHAZADOS" > "$HOST_SKEWT_OUT/.$AVISO.tmp"
+        mv -f "$HOST_SKEWT_OUT/.$AVISO.tmp" "$HOST_SKEWT_OUT/$AVISO"
+        echo "  · Ningún Skew-T en la pasada: aviso $AVISO" | tee -a "$LOG_FILE"
+    fi
 elif [ "$SOUNDER_COUNT" -gt 0 ]; then
     echo "  ⚠ Sin tabla de sitios ($SITIOS_SKEWT): no se dibujan Skew-T" | tee -a "$LOG_FILE"
 fi
