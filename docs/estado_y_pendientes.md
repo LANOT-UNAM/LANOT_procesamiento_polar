@@ -68,7 +68,10 @@ diferencia en las vistas se sepa de dónde viene—:
    (máscara de válidos y cuánto difieren, no solo "distinto"), además de qué vistas salieron
    en una y no en la otra. Con este salto de Satpy se esperan diferencias: el informe dice
    dónde mirar, y las vistas hay que verlas lado a lado. `publicar_vistas.sh` no entra, porque
-   no renderiza.
+   no renderiza. **Programada en tahan el 2026-12-14 a las 15:15** (`at`, desde el clon), con
+   `-p j02_d20261213_t200811` (día, la más completa: ozono, LSR, flood) y
+   `-p j01_d20261214_t075510` (noche, DNB) y METOP automático; ~45 min. Salida en
+   `~/comparar_p2g.out` y `/data/tmp/comparar_p2g_<sello>/informe.txt`. Falta leerlo.
 4. Cambio de versión: el `.sif` por omisión en `run_polar2grid_{l1,edr,avhrr,mirs_metop,heap_metop}.sh`
    y `publicar_vistas.sh`, CLAUDE.md y docs; reinstalar.
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
