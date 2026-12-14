@@ -23,26 +23,28 @@ Hace falta el `libfec.so` sin versión en la ruta de bibliotecas.
 
 # Parches al Satpy del bundle de Polar2Grid
 
-El bundle de Polar2Grid 3.2 trae su propio runtime de Python con
-**satpy 0.59.1.dev110 congelado dentro**. Nada de lo que se arregle aguas arriba
-nos llega hasta Polar2Grid 3.3, así que lo que necesitamos lo aplicamos aquí.
+El bundle de Polar2Grid trae su propio runtime de Python con **Satpy congelado
+dentro**: 0.59.1.dev110 en la 3.2 (Python 3.11) y 0.60.1.dev498 en la 3.3
+(Python 3.13). Nada de lo que se arregle aguas arriba nos llega hasta el bundle
+siguiente, así que lo que necesitamos lo aplicamos aquí.
 
 `aplicar_parches_satpy.py` lleva la lista, y cada entrada explica **por qué**
-existe. Lo ejecuta el `%post` de `polar2grid_v3.2-mapdrawer.def` con el
+existe. Lo ejecuta el `%post` de `polar2grid_v3.{2,3}-mapdrawer.def` con el
 intérprete del propio bundle, y el `%test` lo vuelve a llamar con `--verificar`:
 una sola lista, imposible de desincronizar.
 
 ## Cómo probarlos sin compilar nada
 
-En bucéfalo está el bundle extraído en `/data/cspp/polar2grid_v_3_2/`, con la
+En bucéfalo están los bundles extraídos en `/data/cspp/polar2grid_v_3_{2,3}/`, con la
 **suite de tests de Satpy** incluida — y los del lector `nucaps` son
 `unittest.TestCase` puro, así que corren con el intérprete del bundle sin
 pytest… salvo `test_netcdf_utils`, que sí lo importa. La receta completa:
 
 ```bash
 S=/tmp/pruebas                 # donde sea
-SP=/data/cspp/polar2grid_v_3_2/libexec/python_runtime/lib/python3.11/site-packages
-PY=/data/cspp/polar2grid_v_3_2/libexec/python_runtime/bin/python
+B=/data/cspp/polar2grid_v_3_3   # o polar2grid_v_3_2
+SP=$(echo $B/libexec/python_runtime/lib/python3.*/site-packages)
+PY=$B/libexec/python_runtime/bin/python
 
 # pytest aparte, sin tocar el bundle
 $PY -m pip install --quiet --target="$S/pylibs" pytest
@@ -65,11 +67,13 @@ SATPY_CONFIG_PATH=$S/cfg PYTHONPATH=$S/arbol:$S/pylibs \
 
 ## Qué hacer con cada parche
 
-Los dos primeros son **pytroll/satpy#3450**, ya mergeado aguas arriba: se
-retiran al pasar a Polar2Grid 3.3, con todo lo demás de este directorio si para
-entonces también han subido los otros.
+Los dos primeros son **pytroll/satpy#3450**, ya mergeado aguas arriba y
+**incluido en la 3.3**, donde salen "ya aplicado" (comprobado el 2026-12-14). Se
+quitan de la lista cuando se retire la receta de la 3.2, que todavía los necesita.
 
-Los cinco restantes —`column_index`, `extra_fill_values`, la precedencia de
+Los cinco restantes **siguen haciendo falta en la 3.3**: aplican limpio sobre su
+`nucaps.py` y la suite `test_nucaps` de la 3.3 pasa con ellos (22 de 22). Los cinco
+—`column_index`, `extra_fill_values`, la precedencia de
 `units` y las dos entradas del YAML— son **nuestros y están sin proponer**.
 Deberían ir como PR a `pytroll/satpy`: el lector no tiene mantenedor activo y
 davidh pidió expresamente que reportáramos lo que encontrásemos.

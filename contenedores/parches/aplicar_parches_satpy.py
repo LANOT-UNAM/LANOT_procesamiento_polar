@@ -1,12 +1,14 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Parches al Satpy que viene dentro del bundle de Polar2Grid 3.2.
+"""Parches al Satpy que viene dentro del bundle de Polar2Grid (3.2 y 3.3).
 
-El bundle lleva su propio runtime de Python con satpy 0.59.1.dev110 congelado,
-así que nada de lo que se arregle aguas arriba nos llega hasta Polar2Grid 3.3.
-Esto aplica lo que necesitamos mientras tanto.
+El bundle lleva su propio runtime de Python con Satpy congelado (0.59.1.dev110
+en la 3.2, 0.60.1.dev498 en la 3.3), así que nada de lo que se arregle aguas
+arriba nos llega hasta el bundle siguiente. Esto aplica lo que necesitamos
+mientras tanto. La 3.3 ya trae los dos de pytroll/satpy#3450, que ahí salen
+"ya aplicado"; se quitan de la lista cuando se retire la receta de la 3.2.
 
-Se ejecuta desde el %post de polar2grid_v3.2-mapdrawer.def, con el intérprete
+Se ejecuta desde el %post de polar2grid_v3.*-mapdrawer.def, con el intérprete
 del propio bundle y ANTES del calentamiento, para que el __pycache__ se genere
 ya parcheado: la imagen no se puede reescribir después.
 

@@ -53,6 +53,7 @@ bundle	jpss_sdr	4.1.1	CSPP_SDR_V4.1.1_patch.tar.gz	cimss	cspp_sdr_v4.1.1	-	-	f87
 bundle	rt_stps	7.0_patch1	RT-STPS_7.0.tar.gz	cimss	rt_stps_7.0	-	-	848c22327a9bd7f84f122715a33069cd0fdbde95
 bundle	rt_stps	7.0_patch1	RT-STPS_7.0_PATCH_1.tar.gz	cimss	rt_stps_7.0	-	-	acc3b62e9eb8f0100ce93622170f5a1b88d1803f
 bundle	polar2grid	3.2	CSPP_POLAR2GRID_V3.2.tar.gz	cimss	polar2grid_v3.2-mapdrawer	-	-	3e5226ad99bb1309437ec162a61aef82c0deb74b
+bundle	polar2grid	3.3	CSPP_POLAR2GRID_V3.3.tar.gz	cimss	polar2grid_v3.3-mapdrawer	-	-	34c86a64e2c92f753fe5521ee591206b934ff7d4
 bundle	viirs_atmos	1.0	CSPP_VIIRS_ATMOS_V1.0.tar.gz	cimss	cspp_atmos_edr_v1.0	-	-	d9cf75df99542d4d9c02243b52aa1aefd3205fa7
 bundle	viirs_cryo	1.0	CSPP_VIIRS_CRYO_V1.0.tar.gz	cimss	cspp_cryo_edr_v1.0	-	-	73210885f8faba445b06afbf054bef65984261bd
 bundle	viirs_lsr	2.0	CSPP_VIIRS_SURFACE_REFLECTANCE_V2.0.tar.gz	cimss	cspp_lsr_v2.0	-	-	c5922eb9c49d6a15b6c3f283f3262bc84f6a673d

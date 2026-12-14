@@ -1,6 +1,6 @@
 # Estado de la migración y pendientes
 
-**Última actualización: 2026-12-02**
+**Última actualización: 2026-12-14**
 
 **Los doce eslabones corren con datos reales.** La cadena nueva ya cubre lo que hace el
 servidor viejo, RGB incluido, y desde el 2026-08-13 también **OMPS**, que era lo último
@@ -22,6 +22,55 @@ que describen la primera fase de la migración y ya no reflejan cómo corre la c
 
 
 ---
+
+## 2026-12-14: Polar2Grid 3.3 (receta escrita, sin compilar)
+
+Salió el **bundle** 3.3 (`CSPP_POLAR2GRID_V3.3.tar.gz`, del 2026-12-08; en tahan, en
+`/opt/contenedores`, junto con `CSPP_POLAR2GRID_V3.3_TEST_DATA.tar.gz`, 4 GB, que no va al
+manifiesto porque no lo consume ninguna receta). Extraído en bucéfalo en
+`/data/cspp/polar2grid_v_3_3/`. Las notas de la versión todavía dicen "3.3.0 (unreleased)";
+el sha1 queda en `tarballs.tsv` por si sacan otro con el mismo nombre.
+
+**Qué cambia, revisado en el bundle y no solo en las notas:**
+
+| | 3.2 | 3.3 | Consecuencia |
+|---|---|---|---|
+| Python / Satpy | 3.11 / 0.59.1.dev110 | 3.13 / 0.60.1.dev498 | Revalidar todo lo renderizado (A/B) |
+| Lector `omps_edr` | no | sí, con nuestros `V8TOZ-EDR_*` y `V8TOS-EDR_*` | Retira `omps_a_geotiff.py`; vistas de V8TOS (pendiente de CLAUDE.md) |
+| pytroll/satpy#3450 | parche nuestro | incluido | Sale "ya aplicado" |
+| Nuestros cinco parches de NUCAPS (CAPE, LI) | aplicados | **siguen haciendo falta**; aplican limpio y `test_nucaps` pasa 22/22 | Sin cambios |
+| `Number_of_Dice` (NUCAPS de METOP) | no lo conoce | **tampoco** | El renombrado de `run_polar2grid_heap_metop.sh` se queda |
+| `surf_refl_*` en `viirs_edr.yaml` | `'%'` | `'%'` | `config/satpy_viirs_edr.yaml` se queda |
+| `viirs_edr_flood` | `WATER_VIIRS_*.hdf` | igual | `flood2tif.sh` se queda |
+| Banderas que pasan los `run_polar2grid_*.sh` | | todas existen en el `-h` de 3.3 | |
+| Runtime para `omps_a_geotiff.py` (rasterio, netCDF4, yaml) | | presente | Sigue sirviendo hasta el paso 5 |
+
+El lector `omps_edr` trae el enmascarado que se iba a decidir para V8TOS: filtros por
+`ErrorFlag` (ozono 0–2, SO₂ 0, 1, 5), por `EclipseFlag` y de SO₂ negativo, todos activos por
+omisión y con su `--no-…`. No mira `s_QualityFlags_*`. Su remuestreo por omisión es `nearest`.
+Las notas anuncian también lectores de criósfera (temperatura de superficie y espesor del
+hielo, además de concentración y edad, que ya leía la 3.2), RGB nuevos de VIIRS sin decir
+cuáles, METimage y MWS de Metop-SG, y quitan `download_pyspectral_data.sh`, que no usamos.
+
+**Hecho hoy**: `contenedores/polar2grid_v3.3-mapdrawer.def`, copia de la de 3.2 con solo lo
+que depende de la versión (tarball, enlace `polar2grid_v_3_3`, rótulos), fila en
+`tarballs.tsv` y `contenedores/parches/` al día. La receta de 3.2 se queda mientras convivan.
+
+**Plan** —primero cambiar de versión sin cambiar nada más, y después lo nuevo, para que una
+diferencia en las vistas se sepa de dónde viene—:
+
+1. Compilar en tahan (`./contenedores/construir.sh polar2grid_v3.3-mapdrawer`) sin instalar
+   en `/opt/containers`, y `apptainer test`.
+2. Opcional: los datos de prueba de SSEC, para probar el bundle fuera de nuestra cadena.
+3. A/B hacia `/data/tmp`, con `L1G_CONTAINER`, `P2G_CONTAINER`, `AVHRR_CONTAINER` y
+   `PUB_CONTAINER` apuntando al `.sif` nuevo: Level 1 (RGB, DNB, bandas), todas las secciones
+   de EDR, AVHRR, MiRS y sondeos de METOP. `gdalinfo -checksum` dice dónde mirar; con este
+   salto de Satpy se esperan diferencias, así que hay que ver las vistas lado a lado.
+4. Cambio de versión: el `.sif` por omisión en `run_polar2grid_{l1,edr,avhrr,mirs_metop,heap_metop}.sh`
+   y `publicar_vistas.sh`, CLAUDE.md y docs; reinstalar.
+5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
+   comprobación al `%test`), y vistas de V8TOS con la elección de cuál SO₂ se publica.
+6. Al retirar la receta de 3.2: quitar los dos de #3450 de `aplicar_parches_satpy.py`.
 
 ## 2026-12-11: el archivo polar, por día del año y sin tar (sin desplegar)
 

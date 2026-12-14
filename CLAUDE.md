@@ -12,11 +12,16 @@ No hay build, tests ni linter. El "producto" son imágenes `.sif` que se compila
 
 Todo (comentarios, mensajes de log, documentación) está en español. Mantener ese idioma.
 
-## Pendiente abierto (2026-12-02)
+## Pendiente abierto (2026-12-14)
 
-Detalle en `docs/estado_y_pendientes.md`, secciones "2026-12-02", "2026-11-27", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-18", "2026-11-16" y "2026-11-14",
+Detalle en `docs/estado_y_pendientes.md`, secciones "2026-12-14", "2026-12-02", "2026-11-27", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-18", "2026-11-16" y "2026-11-14",
 y en `docs/plan_metop.md`.
 
+0. **Migración a Polar2Grid 3.3** (salió el bundle; estado, "2026-12-14"). Receta
+   `polar2grid_v3.3-mapdrawer.def` escrita, sin compilar. Sigue: compilar en tahan, A/B
+   contra la 3.2 hacia `/data/tmp`, cambiar el `.sif` por omisión, y solo después lo nuevo
+   (ozono y V8TOS con `omps_edr`, punto 1). Hasta el cambio, todo lo que diga "3.2" abajo
+   sigue siendo lo que corre.
 1. **Vistas de V8TOS: esperan a Polar2Grid 3.3** (decidido el 2026-11-18), que trae lector
    de V8TOS. No se extiende `omps_a_geotiff.py`. **La elección también espera a 3.3**
    (2026-11-23): cuál de los cuatro SO₂ se publica (TRM para el Popocatépetl, PBL para
