@@ -29,8 +29,8 @@
 #                       identifique, como en run_polar2grid_*.sh). Sin -p, la más
 #                       reciente que elija run_polar2grid_l1.sh con A. Conviene
 #                       una de día (RGB, LSR, ozono) y una de noche (DNB).
-#   -a, --avhrr HRPT    hrpt_*.l1b de METOP (def. el más reciente)
-#   -i, --mirs IMG      NPR-MIRS-IMG de METOP (def. el más reciente)
+#   -a, --avhrr HRPT    Ruta de un hrpt_*.l1b de METOP (def. el más reciente)
+#   -i, --mirs IMG      Ruta de un NPR-MIRS-IMG de METOP (def. el más reciente)
 #   -s, --sondeo CRUDO  Crudo de METOP con sondeo terminado (def. el más reciente)
 #       --sin-jpss      Salta Level 1 y Level 2 de JPSS
 #       --sin-metop     Salta AVHRR, MiRS y sondeos de METOP
@@ -65,8 +65,8 @@ PASADAS=(); HRPT=""; IMG=""; CRUDO=""; JPSS=1; METOP=1
 while [ $# -gt 0 ]; do
     case "$1" in
         -p|--pasada) PASADAS+=("$2"); shift ;;
-        -a|--avhrr)  HRPT="$(basename "$2")"; shift ;;
-        -i|--mirs)   IMG="$(basename "$2")"; shift ;;
+        -a|--avhrr)  HRPT="$2"; shift ;;
+        -i|--mirs)   IMG="$2"; shift ;;
         -s|--sondeo) CRUDO="$(basename "$2")"; shift ;;
         --sin-jpss)  JPSS=0 ;;
         --sin-metop) METOP=0 ;;
@@ -93,8 +93,10 @@ INFORME="$BASE/informe.txt"
 # que deducirlo después de la corrida A sería frágil.
 mas_reciente() { find "$1" -maxdepth 1 -name "$2" -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-; }
 if [ "$METOP" -eq 1 ]; then
-    [ -n "$HRPT" ]  || HRPT="$(mas_reciente "$AVHRR_IN" 'hrpt_*.l1b')"
-    [ -n "$IMG" ]   || IMG="$(mas_reciente "$MIRS_IN" 'NPR-MIRS-IMG*.nc')"
+    # AVHRR y MiRS piden la ruta, no el nombre: con el nombre solo salen en 1 con
+    # "Archivo no encontrado" (así salió la primera corrida, el 2026-12-14).
+    [ -n "$HRPT" ]  || { HRPT="$(mas_reciente "$AVHRR_IN" 'hrpt_*.l1b')"; HRPT="${HRPT:+$AVHRR_IN/$HRPT}"; }
+    [ -n "$IMG" ]   || { IMG="$(mas_reciente "$MIRS_IN" 'NPR-MIRS-IMG*.nc')"; IMG="${IMG:+$MIRS_IN/$IMG}"; }
     [ -n "$CRUDO" ] || { CRUDO="$(mas_reciente "$HEAP_STATE" '*.done')"; CRUDO="${CRUDO%.done}"; }
 fi
 

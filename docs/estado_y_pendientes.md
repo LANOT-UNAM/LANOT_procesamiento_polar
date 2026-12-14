@@ -71,7 +71,17 @@ diferencia en las vistas se sepa de dónde viene—:
    no renderiza. **Programada en tahan el 2026-12-14 a las 15:15** (`at`, desde el clon), con
    `-p j02_d20261213_t200811` (día, la más completa: ozono, LSR, flood) y
    `-p j01_d20261214_t075510` (noche, DNB) y METOP automático; ~45 min. Salida en
-   `~/comparar_p2g.out` y `/data/tmp/comparar_p2g_<sello>/informe.txt`. Falta leerlo.
+   `~/comparar_p2g.out` y `/data/tmp/comparar_p2g_<sello>/informe.txt`.
+   **Resultado (`/data/tmp/comparar_p2g_20261214_151500`): la 3.3 da exactamente lo mismo.**
+   Los 175 GeoTIFF de las dos pasadas (Level 1 con RGB, DNB y bandas; todas las secciones de
+   EDR, ozono y flood incluidos) y los del sondeo de METOP, **idénticos píxel por píxel**, y
+   las mismas 65 vistas. Los logs confirman que cada lado corrió con su imagen
+   (`polar2grid_v_3_2`/Python 3.11 contra `polar2grid_v_3_3`/Python 3.13). AVHRR y MiRS
+   fallaron en los dos lados por un error del script (les pasaba el nombre y no la ruta,
+   corregido); se corrieron aparte en `/data/tmp/comparar_p2g_metop_20261214`: 11 GeoTIFF,
+   idénticos, y 8 vistas en cada lado. Ningún aviso nuevo en los logs de la 3.3; quita dos
+   `FutureWarning` de xarray que la 3.2 daba. La 3.3 corrió entre 20 y 45 % más rápido,
+   pero la A fue primero y leyó las entradas en frío: no es una medida.
 4. Cambio de versión: el `.sif` por omisión en `run_polar2grid_{l1,edr,avhrr,mirs_metop,heap_metop}.sh`
    y `publicar_vistas.sh`, CLAUDE.md y docs; reinstalar.
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
