@@ -95,6 +95,19 @@ diferencia en las vistas se sepa de dónde viene—:
    comprobación al `%test`), y vistas de V8TOS con la elección de cuál SO₂ se publica.
 6. Al retirar la receta de 3.2: quitar los dos de #3450 de `aplicar_parches_satpy.py`.
 
+**Primeras vistas de SO₂ con `omps_edr` (2026-12-14, para elegir TRM o PBL).** Dos pasadas de
+NOAA-21 (14 dic 19:49 y 13 dic 20:09 UTC), filtros por omisión, `wgs84_geo_5km` y `so2.cpt`,
+en `/data/tmp/so2_trm_pbl_20261214` de tahan; comparación en
+https://claude.ai/artifact/NErCyYS1dRiQ5Nd3RZpaoA (privada). El PBL tiene un fondo unas 8
+veces mayor (mediana ~2 DU contra ~0.25, y la mitad de los píxeles arriba de 2 DU) y se le
+nota el rayado de los bordes del barrido. Ninguno de los dos ve el Popocatépetl en esas
+pasadas, así que no sirven para elegir producto para el volcán. El 14, PBL y TRM coinciden en
+un máximo por Poza Rica (20.05° N, 97.45° W); el 13, no. Detalles para cuando se integre:
+`geotiff2view` no acepta `--colorbar` (es de mapdrawer) y pinta la barra solo con `-p`; los
+productos se llaman `s_ColumnamountSO2_{PBL,TRL,TRM,STL}` y necesitan su entrada en
+`product_map` (sin ella el rótulo dice "NOAA-21 OMPS" a secas); el lector también saca
+`ColumnAmountO3` de los V8TOS.
+
 ## 2026-12-11: el archivo polar, por día del año y sin tar (sin desplegar)
 
 Decidido con la reorganización del depot (`LANOT_cluster/depot`): el mismo árbol que GOES.
