@@ -42,7 +42,7 @@ import os
 import re
 import sys
 
-SIF = os.environ.get("P2G_CONTAINER", "/opt/containers/polar2grid_v3.2-mapdrawer.sif")
+SIF = os.environ.get("P2G_CONTAINER", "/opt/containers/polar2grid_v3.3-mapdrawer.sif")
 PYTHON_SIF = "/opt/polar2grid/libexec/python_runtime/bin/python3"
 SATELITE = {"M01": "METOP-B", "M03": "METOP-C"}
 TOLERANCIA_K = 0.05

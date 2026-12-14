@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# LANOT - UNAM | Visualización de productos Nivel 2 con Polar2Grid v3.2
+# LANOT - UNAM | Visualización de productos Nivel 2 con Polar2Grid v3.3
 # ==============================================================================
 #
 # Level 2 (ATMOS, LSR, ACSPO, Active Fire, sondeos, ozono, microondas) → GeoTIFF de datos + vistas
@@ -50,7 +50,7 @@
 #   P2G_GEOTIFF     Raíz de GeoTIFF   (def. /data/output/jpss/geotiff)
 #   P2G_VISTAS      Raíz de vistas    (def. /data/output/jpss/vistas)
 #   P2G_STATE_DIR   Marcadores .done  (def. /data/output/jpss/state/polar2grid)
-#   P2G_CONTAINER   Imagen .sif       (def. …/polar2grid_v3.2-mapdrawer.sif)
+#   P2G_CONTAINER   Imagen .sif       (def. …/polar2grid_v3.3-mapdrawer.sif)
 #   P2G_GRID_CONFIG Rejillas propias  (def. <repo>/config/grid.yaml)
 #   P2G_SATPY_LSR   Ajuste al lector  (def. <repo>/config/satpy_viirs_edr.yaml)
 #   P2G_GRID        Rejilla a usar    (def. wgs84_geo_750m)
@@ -67,7 +67,7 @@ set -euo pipefail
 
 # La imagen tiene que ser la variante -mapdrawer: la simple trae Polar2Grid pero
 # no geotiff2view ni mapdrawer, así que no podría decorar nada.
-SIF_P2G="${P2G_CONTAINER:-/opt/containers/polar2grid_v3.2-mapdrawer.sif}"
+SIF_P2G="${P2G_CONTAINER:-/opt/containers/polar2grid_v3.3-mapdrawer.sif}"
 
 HOST_SDR_IN="${P2G_SDR_IN:-/data/output/jpss/level1/viirs}"
 HOST_EDR_IN="${P2G_EDR_IN:-/data/output/jpss/level2/atmos}"
@@ -80,8 +80,8 @@ HOST_FIRE_IN="${P2G_FIRE_IN:-/data/output/jpss/level2/fires}"
 # Level 2. Ver la nota del bloque de renderizado.
 HOST_SOUNDER_IN="${P2G_SOUNDER_IN:-/data/output/jpss/level2/sounder}"
 # Ozono total de CSPP OMPS EDR (V8TOz). Tampoco es VIIRS, y es el único conjunto
-# cuyo GeoTIFF no sale de Polar2Grid sino de omps_a_geotiff.py, porque el lector
-# de OMPS llega hasta la 3.3. Ver la nota del bloque de renderizado.
+# cuyo GeoTIFF no sale de Polar2Grid sino de omps_a_geotiff.py, que es de antes
+# del lector omps_edr de la 3.3. Ver la nota del bloque de renderizado.
 HOST_OMPS_IN="${P2G_OMPS_IN:-/data/output/jpss/level2/omps}"
 # Microondas de ATMS, CSPP MiRS. Como los sondeos, no es VIIRS: se empareja por la
 # ventana de la pasada y va a la rejilla de 5 km (el pixel de ATMS mide de 16 km en
@@ -497,7 +497,7 @@ if [ -z "$CLAVE" ]; then
 fi
 SAT_VISTA=$(sat_polar2grid "$SAT")
 
-echo "=== POLAR2GRID v3.2 | pasada $CLAVE ==="
+echo "=== POLAR2GRID v3.3 | pasada $CLAVE ==="
 
 # ==============================================================================
 # ¿YA FUE RENDERIZADA?
@@ -607,7 +607,7 @@ BINDS_P2G=(
     --bind "$GRID_CONFIG:/config/grid.yaml:ro"
     --bind "$SATPY_LSR:/config/satpy/readers/viirs_edr.yaml:ro"
     # omps_a_geotiff.py viaja con el repositorio, no en la imagen: así se puede
-    # corregir sin recompilar, y se tira el día que llegue Polar2Grid 3.3.
+    # corregir sin recompilar, y se tira cuando el ozono pase al lector omps_edr.
     --bind "$SCRIPT_DIR:/lanot_scripts:ro"
     --bind "$HOST_TIF_OUT:/output_tif"
     --bind "$HOST_LSR_TIF_OUT:/output_lsr_tif"
@@ -865,9 +865,9 @@ if [ "$SOUNDER_COUNT" -gt 0 ]; then
     #    hecho un atributo que esos archivos no traen— y se llevaba por delante
     #    la corrida entera, también los Temperature_* que sí cargaban. Se
     #    reportó a SSEC (forums.ssec.wisc.edu/viewtopic.php?t=60122) y davidh lo
-    #    arregló en pytroll/satpy#3450; el bundle 3.2 lleva satpy congelado, así
-    #    que el parche lo aplica polar2grid_v3.2-mapdrawer.def hasta que llegue
-    #    Polar2Grid 3.3. Probado el 2026-08-29 sobre los mismos 19 gránulos:
+    #    arregló en pytroll/satpy#3450; el bundle 3.2 llevaba satpy congelado y
+    #    lo parcheábamos al compilar; la 3.3 ya lo trae (2026-12-14). Probado el
+    #    2026-08-29 sobre los mismos 19 gránulos:
     #    con el parche la llamada sale en SUCCESS con 5 GeoTIFF en vez de morir
     #    con 0. Para sacar vapor de agua faltan todavía su CPT y su entrada en
     #    product_map: sin eso saldría un GeoTIFF sin vista, o una vista rotulada
@@ -909,10 +909,13 @@ fi
 
 if [ "$OMPS_COUNT" -gt 0 ]; then
     # Ozono total (V8TOz). El único GeoTIFF de este script que NO hace Polar2Grid:
-    # el lector de OMPS llega en la 3.3 (manual de CSPP OMPS §4) y el omps_edr de
-    # Satpy es para los productos de NASA. omps_a_geotiff.py hace lo que haría
-    # `polar2grid.sh -w geotiff` —dato float32 en la rejilla— y lo demás sigue
-    # igual: la vista la hace geotiff2view con su CPT. Se retira al pasar a 3.3.
+    # se escribió cuando la 3.2 no tenía lector para los V8TOZ de CSPP.
+    # omps_a_geotiff.py hace lo que haría `polar2grid.sh -w geotiff` —dato
+    # float32 en la rejilla— y lo demás sigue igual: la vista la hace
+    # geotiff2view con su CPT. La 3.3 ya trae el lector omps_edr; pasar el ozono
+    # a él y retirar este script es el paso 5 del estado, "2026-12-14". Ojo al
+    # comparar: omps_edr remuestrea por vecino más cercano y este script rasteriza
+    # la huella (ver su cabecera).
     #
     # Va a la rejilla de 5 km de los sondeos: el pixel de OMPS mide de 10 km
     # (NOAA-21, nadir) a más de 50 (NPP), así que 750 m sobremuestrearía como con

@@ -14,7 +14,8 @@
 # run_polar2grid_edr.sh lo monta en /config/satpy/readers/viirs_edr.yaml y se lo
 # pasa SOLO a la llamada de LSR con --extra-config-path /config/satpy. Si un
 # Polar2Grid futuro deja de multiplicar, o renombra estos datasets, este archivo
-# sobra: revisarlo al pasar a 3.3.
+# sobra. Revisado en la 3.3 (2026-12-14): sigue declarando units '%', así que se
+# queda. Volver a mirarlo en el siguiente bundle.
 
 datasets:
   surf_refl_I01: {units: '1'}

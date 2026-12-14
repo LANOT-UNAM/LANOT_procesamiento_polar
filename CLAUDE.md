@@ -8,7 +8,7 @@ Infraestructura como código para el procesamiento de **todos los satélites pol
 
 No hay build, tests ni linter. El "producto" son imágenes `.sif` que se compilan a partir de tarballs oficiales de CIMSS/SSEC —RT-STPS incluido: es de la NASA, pero el DRL está congelado y lo distribuye CSPP con su parche— que **no están versionados** (`.gitignore` excluye `*.tar.gz`, `*.sif`, `*.h5`, `*.nc`, `*.tif`, `*.log`). El sistema real corre en el servidor `tahan`; en esta máquina de desarrollo las rutas `/opt/containers` y `/var/log/lanot/...` no existen, así que los scripts no se pueden ejecutar de verdad — se editan y se validan con `bash -n`.
 
-**Lo que sí se puede consultar en local**, y ahorra un viaje a tahan: `/data/cspp/polar2grid_v_3_2/` es el bundle de Polar2Grid extraído —el mismo tarball que entra al `.sif`— con todo su runtime de Python, así que el código de los lectores de Satpy se lee aquí (`libexec/python_runtime/lib/python3.11/site-packages/satpy/readers/`). Antes de dar por perdido un detalle de un contenedor, mirar ahí. LANOT_tools está clonado al lado —en `~/lanot/LANOT_tools` en las máquinas personales y en `~/proyectos/LANOT_tools` en las del laboratorio; `generar_catalogo.py` busca en los dos— y su suite de pruebas sí corre en local.
+**Lo que sí se puede consultar en local**, y ahorra un viaje a tahan: `/data/cspp/polar2grid_v_3_3/` es el bundle de Polar2Grid extraído —el mismo tarball que entra al `.sif`— con todo su runtime de Python, así que el código de los lectores de Satpy se lee aquí (`libexec/python_runtime/lib/python3.13/site-packages/satpy/readers/`). Al lado sigue el de la 3.2 (`polar2grid_v_3_2`, Python 3.11), para comparar. Antes de dar por perdido un detalle de un contenedor, mirar ahí. LANOT_tools está clonado al lado —en `~/lanot/LANOT_tools` en las máquinas personales y en `~/proyectos/LANOT_tools` en las del laboratorio; `generar_catalogo.py` busca en los dos— y su suite de pruebas sí corre en local.
 
 Todo (comentarios, mensajes de log, documentación) está en español. Mantener ese idioma.
 
@@ -17,13 +17,16 @@ Todo (comentarios, mensajes de log, documentación) está en español. Mantener 
 Detalle en `docs/estado_y_pendientes.md`, secciones "2026-12-14", "2026-12-02", "2026-11-27", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-18", "2026-11-16" y "2026-11-14",
 y en `docs/plan_metop.md`.
 
-0. **Migración a Polar2Grid 3.3** (salió el bundle; estado, "2026-12-14"). Receta
-   `polar2grid_v3.3-mapdrawer.def` escrita, sin compilar. Sigue: compilar en tahan, A/B
-   contra la 3.2 hacia `/data/tmp`, cambiar el `.sif` por omisión, y solo después lo nuevo
-   (ozono y V8TOS con `omps_edr`, punto 1). Hasta el cambio, todo lo que diga "3.2" abajo
-   sigue siendo lo que corre.
-1. **Vistas de V8TOS: esperan a Polar2Grid 3.3** (decidido el 2026-11-18), que trae lector
-   de V8TOS. No se extiende `omps_a_geotiff.py`. **La elección también espera a 3.3**
+0. **Desplegar Polar2Grid 3.3** (estado, "2026-12-14"). Compilada, y el A/B contra la 3.2
+   dio GeoTIFF idénticos píxel por píxel. Los scripts ya apuntan a
+   `polar2grid_v3.3-mapdrawer.sif`. En tahan, **en este orden**: copiar el `.sif` de
+   `/opt/contenedores` a `/opt/containers` y después `git pull` + `sudo ./scripts/instalar.sh`
+   (al revés, el cron buscaría una imagen que no existe). El `.sif` de la 3.2 se queda unos
+   días por si hay que volver; luego se retiran su receta, su fila en `tarballs.tsv` y los
+   dos parches de #3450 de `aplicar_parches_satpy.py`.
+1. **Vistas de V8TOS con el lector `omps_edr` de Polar2Grid 3.3**, ya disponible (decidido
+   el 2026-11-18 esperar a él; no se extiende `omps_a_geotiff.py`, que se borra al pasar el
+   ozono al mismo lector). Falta la elección
    (2026-11-23): cuál de los cuatro SO₂ se publica (TRM para el Popocatépetl, PBL para
    fuentes industriales) y qué se enmascara (`ErrorFlag`, `s_QualityFlags_*`, negativos).
    Ejemplos en https://claude.ai/artifact/2PfAevsXNGp4ZNHyq9Szue (privada).
@@ -74,8 +77,8 @@ sudo apptainer build cspp_sdr_v4.1.1.sif   ~/…/contenedores/cspp_sdr_v4.1.1.de
 # Sanity check de una imagen ya compilada
 apptainer exec rt_stps_7.0.sif ./bin/batch.sh --help
 apptainer exec cspp_sdr_v4.1.1.sif viirs_sdr.sh --help
-apptainer exec polar2grid_v3.2-mapdrawer.sif polar2grid.sh -h
-apptainer test polar2grid_v3.2-mapdrawer.sif          # verifica P2G + LANOT_tools
+apptainer exec polar2grid_v3.3-mapdrawer.sif polar2grid.sh -h
+apptainer test polar2grid_v3.3-mapdrawer.sif          # verifica P2G + LANOT_tools
 
 # Verificar sintaxis de un script sin ejecutarlo (útil en desarrollo)
 bash -n scripts/run_sdr.sh
@@ -137,7 +140,7 @@ RAW (CCSDS de antena)
             │                          Cada rama de Level 2 come de unos y no de otros:
             │
             ├─ VIIRS  SV*, GMTCO*, GITCO*, GDNBO*
-            │    ├─ polar2grid_v3.2-mapdrawer.sif ► geotiff/{m_bands,i_bands,dnb,rgb} + vistas/{dnb,rgb}
+            │    ├─ polar2grid_v3.3-mapdrawer.sif ► geotiff/{m_bands,i_bands,dnb,rgb} + vistas/{dnb,rgb}
             │    ├─ cspp_atmos_edr_v1.0.sif ──► Level 2 atmos (JRR-*.nc)
             │    │    ├─ cspp_lsr_v2.0.sif ───► Level 2 lsr (SurfRefl_*.nc)   [SDR + ATMOS]
             │    │    └─ cspp_cryo_edr_v1.0.sif ► Level 2 cryo                [SDR + ATMOS]
@@ -171,18 +174,19 @@ RAW (CCSDS de antena)
   y se emparejan por tiempo (scripts/pasadas.sh).
 
   Los productos de Level 2 los renderiza run_polar2grid_edr.sh, con
-  polar2grid_v3.2-mapdrawer.sif ► geotiff/{atmos,lsr,acspo,fire,sounder,omps,mirs} + vistas/…
+  polar2grid_v3.3-mapdrawer.sif ► geotiff/{atmos,lsr,acspo,fire,sounder,omps,mirs} + vistas/…
   Dos excepciones al "lo hace Polar2Grid": el .tif de flood lo hace el convertidor
   del propio bundle de CSPP, en run_flood_edr.sh, y aquí solo se viste; el de
-  ozono (V8TOz) lo hace scripts/omps_a_geotiff.py, porque el lector de OMPS llega
-  en Polar2Grid 3.3 —al pasar a 3.3, se borra—. Sin renderizar queda solo
+  ozono (V8TOz) lo hace scripts/omps_a_geotiff.py, de cuando la 3.2 no tenía
+  lector; la 3.3 ya lo trae (omps_edr) y el script se borra al pasarle el ozono
+  (pendiente 1). Sin renderizar queda solo
   cryo, y NO por falta de lector: `viirs_edr` de 3.2 ya lee JRR-IceConcentration
   y JRR-IceAge. Es que sobre México casi nunca hay hielo (2026-11-23: 33 de 688
   gránulos con algo, en el borde norte). Los sondeos van con el lector `nucaps`, a la
   rejilla wgs84_geo_5km y una CPT por nivel de presión; el ozono, a esa misma.
 ```
 
-`run_polar2grid_edr.sh` es el **renderizador único de Level 2 de JPSS**: ningún `run_*_edr.sh` debe llamar a Polar2Grid por su cuenta. Los scripts de EDR producen `.nc` y nada más; ahí están las rejillas, las paletas y la separación `geotiff/` ÷ `vistas/`. La rama METOP tiene los suyos, uno por producto y por archivo de entrada (`run_polar2grid_avhrr.sh`, `run_polar2grid_mirs_metop.sh`, `run_polar2grid_heap_metop.sh`), porque allá la unidad es el crudo y no la pasada de VIIRS; los de MiRS y de sondeos copian rejilla, paletas y decoración de sus secciones en `run_polar2grid_edr.sh`, y si esas cambian, hay que cambiarlas en los dos. El de sondeos además renombra la dimensión `Number_of_Dice` de los NUCAPS de METOP, que el lector de Satpy 3.2 no conoce: revisarlo al pasar a 3.3.
+`run_polar2grid_edr.sh` es el **renderizador único de Level 2 de JPSS**: ningún `run_*_edr.sh` debe llamar a Polar2Grid por su cuenta. Los scripts de EDR producen `.nc` y nada más; ahí están las rejillas, las paletas y la separación `geotiff/` ÷ `vistas/`. La rama METOP tiene los suyos, uno por producto y por archivo de entrada (`run_polar2grid_avhrr.sh`, `run_polar2grid_mirs_metop.sh`, `run_polar2grid_heap_metop.sh`), porque allá la unidad es el crudo y no la pasada de VIIRS; los de MiRS y de sondeos copian rejilla, paletas y decoración de sus secciones en `run_polar2grid_edr.sh`, y si esas cambian, hay que cambiarlas en los dos. El de sondeos además renombra la dimensión `Number_of_Dice` de los NUCAPS de METOP, que el lector de Satpy no conoce ni en la 3.2 ni en la 3.3 (revisado el 2026-12-14): volver a mirarlo en el siguiente bundle.
 
 `cryo` y `lsr` consumen tanto SDR como los productos ATMOS, así que **ATMOS debe correr antes** que ellos. CLAVR-x y ASCI se descartaron por dos razones, no una: ya no se actualizan, y el nuevo CSPP ATMOS genera sus productos. (Estaba en `notas.txt`, que se borró el 2026-08-17 por superado; esto es lo único de ahí que no vivía en otro lado.) NUCAPS **no** entró en ese descarte aunque una versión anterior de este archivo lo decía: son sondeos hiperespectrales de CrIS+ATMS, no productos de nube de VIIRS, y ATMOS no los cubre. Los produce `run_heap_edr.sh` con CSPP HEAP v3.0, que es el paquete que hoy distribuye el algoritmo NUCAPS.
 
@@ -200,8 +204,8 @@ El árbol de salida es **uno solo**: `/data/output/jpss/*`. El viejo `/data/prod
 Los `.def` instalan **solo binarios**. Todo lo que cambia con el tiempo o pesa mucho vive en el host y se monta con `--bind`:
 
 - **Estático por software**: `/data/opt/SDR_4_1/{anc,<sensor>/luts}`, `/data/opt/CSPP_ATMOS_1_0/anc/static`, `/data/opt/RT-STPS/rt-stps/config` → se montan sobre la ruta interna equivalente (`/opt/SDR_4_1/...`, etc.). Se despliegan una vez con `scripts/preparar_servidor.sh` (fases 2 y 3), que extrae los tarballs del manifiesto `contenedores/tarballs.tsv` y **los borra** después de comprobar que el destino quedó poblado: conservarlos duplicaría en `/opt` decenas de GB que ya viven en `/data/opt`. Los bundles de software sí se conservan, porque son la entrada de `apptainer build`.
-- **Paletas**: `/usr/local/share/lanot/colortables` del host se monta sobre el del contenedor cuando existe. `install.sh` de LANOT_tools las copia dentro de la imagen al compilar, así que sin ese montaje **cada CPT nuevo obligaría a recompilar** `polar2grid_v3.2-mapdrawer.sif`. Override: `P2G_COLORTABLES` / `L1G_COLORTABLES`.
-- **El código de LANOT_tools NO se monta: viaja en el `.sif`.** `polar2grid_v3.2-mapdrawer.def` clona de **GitHub** y hace `git checkout` de un commit fijo (`LANOT_TOOLS_COMMIT`), así que cambiar LANOT_tools en el servidor y recompilar **no actualiza nada**, y recompilar sin mover el pin tampoco. La secuencia completa es: commitear, **empujar**, subir el pin en el `.def`, y recompilar. Esto ya costó dos compilaciones perdidas el 2026-08-14. La única excepción son las colortables, que sí entran por el montaje de arriba. Para no volver a descubrirlo hasta producción, el `%post` y el `%test` del `.def` comprueban que existan las banderas que la cadena usa (`--percentiles`, `--lat-south`, `--timestamp-pos`), la tabla de códigos de salida de `geotiff2view` y que `metadata.py` reconozca los sondeos: con `set -e`, un pin viejo tumba la compilación. **Al agregar una bandera nueva en LANOT_tools que use algún `run_*.sh`, agrégala también a esa lista.** Lo mismo vale para lo que no es bandera: si la cadena empieza a depender de algo nuevo que viaje dentro del `.sif`, ahí va su comprobación.
+- **Paletas**: `/usr/local/share/lanot/colortables` del host se monta sobre el del contenedor cuando existe. `install.sh` de LANOT_tools las copia dentro de la imagen al compilar, así que sin ese montaje **cada CPT nuevo obligaría a recompilar** `polar2grid_v3.3-mapdrawer.sif`. Override: `P2G_COLORTABLES` / `L1G_COLORTABLES`.
+- **El código de LANOT_tools NO se monta: viaja en el `.sif`.** `polar2grid_v3.3-mapdrawer.def` clona de **GitHub** y hace `git checkout` de un commit fijo (`LANOT_TOOLS_COMMIT`), así que cambiar LANOT_tools en el servidor y recompilar **no actualiza nada**, y recompilar sin mover el pin tampoco. La secuencia completa es: commitear, **empujar**, subir el pin en el `.def`, y recompilar. Esto ya costó dos compilaciones perdidas el 2026-08-14. La única excepción son las colortables, que sí entran por el montaje de arriba. Para no volver a descubrirlo hasta producción, el `%post` y el `%test` del `.def` comprueban que existan las banderas que la cadena usa (`--percentiles`, `--lat-south`, `--timestamp-pos`), la tabla de códigos de salida de `geotiff2view` y que `metadata.py` reconozca los sondeos: con `set -e`, un pin viejo tumba la compilación. **Al agregar una bandera nueva en LANOT_tools que use algún `run_*.sh`, agrégala también a esa lista.** Lo mismo vale para lo que no es bandera: si la cadena empieza a depender de algo nuevo que viaje dentro del `.sif`, ahí va su comprobación.
 - **El bundle de CSPP HEAP, entero, vive en el host** (`/data/opt/CSPP_HEAP_3_0`, fase 7 de `preparar_servidor.sh`) y se monta sobre `/opt/cspp_heap`. Es la única excepción a "los `.def` instalan binarios", y no es por tamaño: **su árbol de instalación tiene que ser escribible**. `airsb103.exe`, el Fortran de la recuperación, abre una unidad sin nombre dentro de él y con el bundle en el `.sif` muere con `Cannot open file 'fort.40': Read-only file system`. Eso aborta `HEAP_Retrieval.pl` y con él los conversores a NetCDF: no salen `NUCAPS-EDR` ni `NUCAPS-CCR-AR` —solo el OLR, que lo escribe otro módulo— y el wrapper devuelve **0** con `EXECUTION COMPLETED SUCCESSFULLY` en 40 s en vez de 2 min. Se diagnosticó el 2026-08-29 después de dos semanas culpando a CIMSS; el primer aviso, no leído como tal, fue que el caché de ancillary por defecto (`$CSPP_HEAP_HOME/data/dynanc`) también cayera dentro de la imagen.
 - **AAPP (rama METOP) escribe en su árbol en cada pasada, y no todo se redirige igual.** `aapp_v8.15.sif` lleva el software; lo que AAPP escribe vive en `/data/ancillary/aapp` (montado en `/anc`): MMAM, TLE/satpos y los auxiliares de IASI (`opsaux`, que refresca `update_aapp_ancillary.sh` cada semana). La trampa es que **cada script de AAPP vuelve a cargar `ATOVS_ENV8`** (vía `ATOVS_CONF`): las variables que ahí llevan `${VAR:=…}` —navegación, `DIR_IASICONFIG`— se exportan antes y sobreviven, pero las de calibración están fijas y un `export` dura hasta el primer programa. Por eso `calibration/` se **monta encima de la ruta interna** y `run_metop_l1.sh` la siembra desde la imagen la primera vez; y por eso lo que hay que apagar en ATOVS_ENV8 (la descarga de coeficientes visibles) va en el `.def`. Además `HOME` apunta al trabajo, porque `ATOVS_CONF` carga `$HOME/ATOVS_ENV8` si existe. El `%test` no corre ninguna pasada: los tres primeros fallos (libbz2 por `dlopen`, eigenvectores de IASI escritos la primera vez, la calibración) solo salieron al correr una.
 - **CSPP MiRS va entero en su `.sif`, estático incluido** (viene en el mismo tarball y es de la versión). Probado el 2026-09-26 con el bundle montado de solo lectura: no escribe en su árbol, a diferencia de HEAP. Lo que sí necesita es un caché de ancillary **escribible** (`-d`, montado en `/anc` desde `/data/ancillary/mirs`) aunque con `--noSFR -l` no descargue nada: el driver lo exige y, por omisión, cae en `$CSPP_MIRS_HOME/anc/cache`, dentro de la imagen. Al probarlo con `chmod -R a-w` sale un falso fallo (`Permission denied` en `…_pcf_nde.bash`): el driver copia la plantilla con `shutil.copy`, que conserva el modo. Para simular la imagen, montar con `:ro` y no quitar permisos.
@@ -212,11 +216,11 @@ Cada `run_*.sh` sigue el mismo patrón: `apptainer exec` con los binds, y dentro
 
 **Imagen base común**: todas las recetas parten de `lanot_base_rocky8.sif` o `lanot_base_rocky9.sif` (`Bootstrap: localimage`), que concentran las decisiones que antes estaban repetidas: registro (Quay, porque las imágenes de Docker Hub están congeladas en 9.3 y 8.9), versión menor fijada, repositorios EPEL/CRB/PowerTools y las utilidades comunes. Cada receta instala solo lo suyo (perl, Java, GDAL, mesa-libGL). Consecuencia: **hay orden de compilación** — la base antes que el resto, y el `.sif` de la base debe estar en el directorio desde donde se ejecuta `apptainer build`. Eso es lo que resuelve `contenedores/construir.sh`.
 
-Cada `.def` crea un symlink genérico (`/opt/cspp_sdr` → `SDR_4_1`, `/opt/polar2grid` → `polar2grid_v_3_2`, …) para que los scripts no dependan del nombre exacto de la carpeta que produce el tarball.
+Cada `.def` crea un symlink genérico (`/opt/cspp_sdr` → `SDR_4_1`, `/opt/polar2grid` → `polar2grid_v_3_3`, …) para que los scripts no dependan del nombre exacto de la carpeta que produce el tarball.
 
-**Un ajuste a Satpy que no es parche**: `config/satpy_viirs_edr.yaml` declara los `surf_refl_*` en unidades `1` para que el lector no los multiplique por 100, y entra por `--extra-config-path` solo en la llamada de LSR. Viaja con el repositorio, no en la imagen. Revisarlo al pasar a 3.3.
+**Un ajuste a Satpy que no es parche**: `config/satpy_viirs_edr.yaml` declara los `surf_refl_*` en unidades `1` para que el lector no los multiplique por 100, y entra por `--extra-config-path` solo en la llamada de LSR. Viaja con el repositorio, no en la imagen. Sigue haciendo falta en la 3.3 (revisado el 2026-12-14).
 
-`polar2grid_v3.2-mapdrawer.def` es especial: además de Polar2Grid clona `github.com/asierra/LANOT_tools` (mapdrawer/geotiff2view, para logos y timestamps sobre las imágenes) y copia `/usr/local/share/lanot/{colortables,gpkg,logos,docs}` **desde el host de compilación**, así que solo se puede construir en una máquina que ya tenga esos recursos instalados. También compila **MetaGráfica** (`github.com/asierra/Metagrafica`, pin `MG_COMMIT`), porque `skewt` —los Skew-T de NUCAPS, en LANOT_tools— no dibuja pixeles: escribe un `.mg` y llama a `mg`, y sin él deja el `.mg` y avisa en vez de fallar; por eso `%post` y `%test` compilan una figura de prueba. Mismo trato que LANOT_tools: empujar, mover el pin (y su etiqueta en `%labels`), recompilar. Es además el único `.def` que **parchea el software que instala**: aplica [pytroll/satpy#3450](https://github.com/pytroll/satpy/pull/3450) —dos líneas en `satpy/readers/nucaps.py`— porque sin él una pasada de sondeos muere entera en cuanto un producto no trae `valid_range`, y el bundle 3.2 lleva su Satpy congelado dentro. El parche se ancla con `grep` y tumba la compilación si el archivo deja de ser el que espera; **al pasar a Polar2Grid 3.3 hay que quitarlo**, de `%post` y de `%test`.
+`polar2grid_v3.3-mapdrawer.def` es especial: además de Polar2Grid clona `github.com/asierra/LANOT_tools` (mapdrawer/geotiff2view, para logos y timestamps sobre las imágenes) y copia `/usr/local/share/lanot/{colortables,gpkg,logos,docs}` **desde el host de compilación**, así que solo se puede construir en una máquina que ya tenga esos recursos instalados. También compila **MetaGráfica** (`github.com/asierra/Metagrafica`, pin `MG_COMMIT`), porque `skewt` —los Skew-T de NUCAPS, en LANOT_tools— no dibuja pixeles: escribe un `.mg` y llama a `mg`, y sin él deja el `.mg` y avisa en vez de fallar; por eso `%post` y `%test` compilan una figura de prueba. Mismo trato que LANOT_tools: empujar, mover el pin (y su etiqueta en `%labels`), recompilar. Es además el único `.def` que **parchea el software que instala**: el bundle lleva su Satpy congelado dentro, y `contenedores/parches/aplicar_parches_satpy.py` le aplica siete cambios al lector `nucaps` desde el `%post` y los comprueba desde el `%test`. Dos son [pytroll/satpy#3450](https://github.com/pytroll/satpy/pull/3450) —sin él una pasada de sondeos muere entera en cuanto un producto no trae `valid_range`—, que la 3.3 ya trae y ahí salen "ya aplicado"; se quitan de la lista al retirar la receta de la 3.2. Los otros cinco (CAPE y Lifted Index) son nuestros, siguen haciendo falta en la 3.3 y están sin proponer aguas arriba. Cada parche declara el texto exacto que espera y tumba la compilación si el archivo cambió: **con cada bundle nuevo, probarlos antes en local** (receta en `contenedores/parches/README.md`).
 
 ### Cuando un eslabón no encuentra camino, mirar primero `referencia/`
 

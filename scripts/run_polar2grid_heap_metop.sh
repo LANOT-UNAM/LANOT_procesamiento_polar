@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# LANOT - UNAM | Sondeos NUCAPS de METOP a GeoTIFF, vistas y Skew-T (Polar2Grid v3.2)
+# LANOT - UNAM | Sondeos NUCAPS de METOP a GeoTIFF, vistas y Skew-T (Polar2Grid v3.3)
 # ==============================================================================
 #
 # NUCAPS-EDR de IASI + AMSU-A + MHS (run_heap_metop.sh) → temperatura en 850,
@@ -16,14 +16,15 @@
 #
 # Lo único que no es igual que en JPSS es que Polar2Grid no lee los NUCAPS de
 # METOP tal como salen. HEAP llama a la dimensión de los perfiles
-# Number_of_Dice, y el lector nucaps de Satpy (3.2) solo convierte en "y"
+# Number_of_Dice, y el lector nucaps de Satpy (3.2 y 3.3) solo convierte en "y"
 # number_of_FORs y Number_of_CrIS_FORs: con la de METOP, el remuestreo muere con
 # "coordinate Time has dimensions ('Number_of_Dice',), but these are not a
 # subset of the DataArray dimensions ('y', 'x')" (tahan, 2026-11-27). Por eso se
 # copian los NUCAPS-EDR a un staging y ahí se renombra la dimensión a
 # Number_of_CrIS_FORs, con el netCDF4 del bundle de Polar2Grid. Es solo el
-# nombre: datos y atributos no se tocan, y los originales tampoco. Al pasar a
-# Polar2Grid 3.3, ver si su Satpy ya conoce Number_of_Dice y quitar el paso.
+# nombre: datos y atributos no se tocan, y los originales tampoco. Revisado en
+# la 3.3 (2026-12-14): su Satpy tampoco conoce Number_of_Dice, así que el paso
+# se queda. Volver a mirarlo en el siguiente bundle.
 # skewt no lo necesita (indexa por posición), pero lee las mismas copias.
 #
 # Qué NUCAPS-EDR son del crudo: los del mismo satélite cuyo inicio cae en la
@@ -59,7 +60,7 @@
 #   HEAP_METOP_P2G_STATE Marcadores .done     (def. /data/output/metop/state/polar2grid_heap)
 #   HEAP_METOP_P2G_LOG  Raíz de logs          (def. /var/log/lanot/polares)
 #   P2G_WORK_BASE       Raíz del staging      (def. /data/tmp)
-#   P2G_CONTAINER       Imagen .sif           (def. /opt/containers/polar2grid_v3.2-mapdrawer.sif)
+#   P2G_CONTAINER       Imagen .sif           (def. /opt/containers/polar2grid_v3.3-mapdrawer.sif)
 #   P2G_GRID_CONFIG     Rejillas propias      (def. <repo>/config/grid.yaml)
 #   P2G_GRID_5KM        Rejilla               (def. wgs84_geo_5km)
 #   P2G_COLORTABLES     Paletas del host      (def. /usr/local/share/lanot/colortables)
@@ -69,7 +70,7 @@
 
 set -euo pipefail
 
-SIF_P2G="${P2G_CONTAINER:-/opt/containers/polar2grid_v3.2-mapdrawer.sif}"
+SIF_P2G="${P2G_CONTAINER:-/opt/containers/polar2grid_v3.3-mapdrawer.sif}"
 
 HOST_IN="${HEAP_METOP_OUT:-/data/output/metop/level2/sounder}"
 STATE_HEAP="${HEAP_METOP_STATE:-/data/output/metop/state/cspp-heap}"
@@ -244,7 +245,7 @@ if [ "${#EDRS[@]}" -eq 0 ]; then
 fi
 CLAVE="$(clave_de "${EDRS[0]}")"
 
-echo "=== POLAR2GRID v3.2 | Sondeos NUCAPS | $SATELITE | $CRUDO ($CLAVE, ${#EDRS[@]} gránulos) ==="
+echo "=== POLAR2GRID v3.3 | Sondeos NUCAPS | $SATELITE | $CRUDO ($CLAVE, ${#EDRS[@]} gránulos) ==="
 
 MARKER="$STATE_DIR/$CLAVE.done"
 if [ -f "$MARKER" ] && [ "$MARKER" -nt "$MARKER_HEAP" ] && [ "$FORCE" -eq 0 ]; then

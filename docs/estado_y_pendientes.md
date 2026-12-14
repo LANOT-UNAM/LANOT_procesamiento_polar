@@ -83,7 +83,12 @@ diferencia en las vistas se sepa de dónde viene—:
    `FutureWarning` de xarray que la 3.2 daba. La 3.3 corrió entre 20 y 45 % más rápido,
    pero la A fue primero y leyó las entradas en frío: no es una medida.
 4. Cambio de versión: el `.sif` por omisión en `run_polar2grid_{l1,edr,avhrr,mirs_metop,heap_metop}.sh`
-   y `publicar_vistas.sh`, CLAUDE.md y docs; reinstalar.
+   y `publicar_vistas.sh`, CLAUDE.md y docs; reinstalar. **Código hecho el 2026-12-14**
+   (también `comparar_metop.py`, los comentarios que decían "al pasar a 3.3", el README y el
+   catálogo; los planes no se tocan, son registro). **Falta desplegar, en este orden**: copiar
+   `polar2grid_v3.3-mapdrawer.sif` a `/opt/containers`, y después `git pull` +
+   `sudo ./scripts/instalar.sh`. `instalar.sh` no comprueba qué imágenes existen: al revés,
+   el primer render del cron fallaría por no encontrar la imagen.
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
    comprobación al `%test`), y vistas de V8TOS con la elección de cuál SO₂ se publica.
 6. Al retirar la receta de 3.2: quitar los dos de #3450 de `aplicar_parches_satpy.py`.

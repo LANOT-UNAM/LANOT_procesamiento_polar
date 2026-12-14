@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# LANOT - UNAM | AVHRR de METOP a GeoTIFF y vistas, con Polar2Grid v3.2
+# LANOT - UNAM | AVHRR de METOP a GeoTIFF y vistas, con Polar2Grid v3.3
 # ==============================================================================
 #
 # Level 1 de AVHRR (hrpt_M0x_*.l1b de AAPP) → GeoTIFF de datos + vistas.
@@ -33,7 +33,7 @@
 #   AVHRR_GEOTIFF     GeoTIFF               (def. /data/output/metop/geotiff/avhrr)
 #   AVHRR_VISTAS      Vistas                (def. /data/output/metop/vistas/avhrr)
 #   AVHRR_STATE_DIR   Marcadores .done      (def. /data/output/metop/state/polar2grid_avhrr)
-#   AVHRR_CONTAINER   Imagen .sif           (def. …/polar2grid_v3.2-mapdrawer.sif)
+#   AVHRR_CONTAINER   Imagen .sif           (def. …/polar2grid_v3.3-mapdrawer.sif)
 #   AVHRR_GRID_CONFIG Rejillas propias      (def. <repo>/config/grid.yaml)
 #   AVHRR_GRID        Rejilla               (def. wgs84_geo_1000m)
 #   AVHRR_WORKERS     Hilos de P2G          (def. SLURM_CPUS_PER_TASK o 20)
@@ -44,7 +44,7 @@
 
 set -euo pipefail
 
-SIF_P2G="${AVHRR_CONTAINER:-/opt/containers/polar2grid_v3.2-mapdrawer.sif}"
+SIF_P2G="${AVHRR_CONTAINER:-/opt/containers/polar2grid_v3.3-mapdrawer.sif}"
 HOST_L1="${AVHRR_L1_IN:-/data/output/metop/level1/avhrr}"
 OUT_TIF="${AVHRR_GEOTIFF:-/data/output/metop/geotiff/avhrr}"
 OUT_JPG="${AVHRR_VISTAS:-/data/output/metop/vistas/avhrr}"
@@ -179,7 +179,7 @@ case "$NOMBRE" in
         ;;
 esac
 
-echo "=== POLAR2GRID v3.2 | AVHRR | $SATELITE | $NOMBRE ==="
+echo "=== POLAR2GRID v3.3 | AVHRR | $SATELITE | $NOMBRE ==="
 
 # ==============================================================================
 # ¿YA ESTÁ?

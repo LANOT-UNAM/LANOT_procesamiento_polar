@@ -43,7 +43,7 @@ flowchart TD
         C -->|ATMS| MI["MiRS 4.0<br/>lluvia · agua precipitable"]
         C -->|CrIS + ATMS| N["HEAP 3.0<br/>sondeos NUCAPS"]
         C -->|OMPS NM + NP| O["OMPS L2<br/>ozono total"]
-        C -->|Level 1| P["Polar2Grid 3.2<br/>GeoTIFF"]
+        C -->|Level 1| P["Polar2Grid 3.3<br/>GeoTIFF"]
         V --> P
         L -->|LSR| P
         MI --> P
@@ -75,11 +75,11 @@ cada rama se alimenta de unos y no de otros:
   llamadas separadas de `run_sdr.sh`.
 
 Casi todo Level 2 se renderiza con Polar2Grid —una sola vez por lector y rejilla, a GeoTIFF
-float32— y las vistas las viste LANOT_tools. Las excepciones: el ozono total, que Polar2Grid no lee
-hasta la 3.3 y convierte `scripts/omps_a_geotiff.py`; las inundaciones, cuyo GeoTIFF sale del
-convertidor del propio bundle de CSPP; los Skew-T de los sitios de radiosondeo, que dibuja `skewt`
-con MetaGráfica a partir de los perfiles de NUCAPS, y CRYO, que se queda sin renderizar porque no
-tiene lector.
+float32— y las vistas las viste LANOT_tools. Las excepciones: el ozono total, que convierte
+`scripts/omps_a_geotiff.py` porque la 3.2 no lo leía (la 3.3 sí, y el script está por retirarse);
+las inundaciones, cuyo GeoTIFF sale del convertidor del propio bundle de CSPP; los Skew-T de los
+sitios de radiosondeo, que dibuja `skewt` con MetaGráfica a partir de los perfiles de NUCAPS, y
+CRYO, que se queda sin renderizar porque sobre México casi nunca hay hielo.
 
 **La órbita no es común entre instrumentos**: el mismo sobrevuelo es `b45236` en VIIRS y `b45237`
 en OMPS. Sirve como clave dentro de un instrumento, nunca para cruzar de uno a otro — para eso,
@@ -104,7 +104,7 @@ flowchart TD
 
     subgraph AP["Apptainer"]
         B["metopizer 3.57<br/>Level 0"] --> C["AAPP 8.15 + OPS-LRS<br/>Level 1"]
-        C -->|AVHRR| P["Polar2Grid 3.2<br/>GeoTIFF"]
+        C -->|AVHRR| P["Polar2Grid 3.3<br/>GeoTIFF"]
         C -->|AMSU-A + MHS| MI["MiRS 4.0<br/>lluvia · agua precipitable"]
         C -->|IASI + AMSU-A + MHS| N["HEAP 3.0<br/>sondeos NUCAPS"]
         MI --> P
@@ -172,7 +172,7 @@ Hay **orden de compilación**: todas las recetas parten de una imagen base comú
 ./contenedores/construir.sh cspp_sdr_v4.1.1    # compila esa receta y su base
 
 # El destino de los .sif se elige con DESTINO; los scripts los buscan en /opt/containers
-DESTINO=/opt/containers ./contenedores/construir.sh polar2grid_v3.2-mapdrawer
+DESTINO=/opt/containers ./contenedores/construir.sh polar2grid_v3.3-mapdrawer
 ```
 
 ### 3. Preparar el servidor (una vez)

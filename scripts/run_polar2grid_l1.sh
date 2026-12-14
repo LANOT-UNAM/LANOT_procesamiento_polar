@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# LANOT - UNAM | Visualización de Level 1 (VIIRS) con Polar2Grid v3.2
+# LANOT - UNAM | Visualización de Level 1 (VIIRS) con Polar2Grid v3.3
 # ==============================================================================
 #
 # Level 1 / SDR → GeoTIFF de datos + vistas decoradas (DNB y RGB)
@@ -43,7 +43,7 @@
 #   L1G_GEOTIFF     Raíz de GeoTIFF   (def. /data/output/jpss/geotiff)
 #   L1G_VISTAS      Raíz de vistas    (def. /data/output/jpss/vistas)
 #   L1G_STATE_DIR   Marcadores .done  (def. …/state/polar2grid_l1)
-#   L1G_CONTAINER   Imagen .sif       (def. …/polar2grid_v3.2-mapdrawer.sif)
+#   L1G_CONTAINER   Imagen .sif       (def. …/polar2grid_v3.3-mapdrawer.sif)
 #   L1G_GRID_CONFIG Rejillas propias  (def. <repo>/config/grid.yaml)
 #   L1G_GRID_750    Rejilla M/DNB/RGB (def. wgs84_geo_750m)
 #   L1G_GRID_375    Rejilla bandas I  (def. wgs84_geo_375m)
@@ -58,7 +58,7 @@ set -euo pipefail
 
 # La imagen tiene que ser la variante -mapdrawer: la simple trae Polar2Grid pero
 # no geotiff2view ni mapdrawer, así que no podría decorar nada.
-SIF_P2G="${L1G_CONTAINER:-/opt/containers/polar2grid_v3.2-mapdrawer.sif}"
+SIF_P2G="${L1G_CONTAINER:-/opt/containers/polar2grid_v3.3-mapdrawer.sif}"
 
 HOST_SDR_IN="${L1G_SDR_IN:-/data/output/jpss/level1/viirs}"
 
@@ -204,7 +204,7 @@ if [ -z "$CLAVE" ]; then
     exit 0
 fi
 
-echo "=== POLAR2GRID v3.2 | Level 1 | pasada $CLAVE ==="
+echo "=== POLAR2GRID v3.3 | Level 1 | pasada $CLAVE ==="
 
 # ==============================================================================
 # ¿YA FUE RENDERIZADA?
@@ -357,7 +357,7 @@ en_contenedor "Bandas I (375 m)" \
 # Para volver a compararlos, agregar los nombres a -p: siguen disponibles.
 #
 # dynamic_dnb_saturation viene del script viejo pero NO se pide: Polar2Grid 3.2
-# no lo genera —la corrida del 2026-08-13 dejó 4 algoritmos, no 5—, así que era
+# (y 3.3, que dio lo mismo píxel por píxel) no lo genera —la corrida del 2026-08-13 dejó 4 algoritmos, no 5—, así que era
 # un producto de la 3.0.
 en_contenedor "Day/Night Band (750 m)" \
     "cd /output_dnb && polar2grid.sh -r viirs_sdr -w geotiff -p dynamic_dnb --dnb-angle-products $DATOS -g $GRID_750 -f /input_sdr/*.h5"

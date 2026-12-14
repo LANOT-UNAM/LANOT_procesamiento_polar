@@ -2,7 +2,7 @@
 # ==============================================================================
 # publicar_vistas.py — arma una galería web autocontenida a partir de vistas/
 #
-# Corre DENTRO de polar2grid_v3.2-mapdrawer.sif, invocado por publicar_vistas.sh
+# Corre DENTRO de polar2grid_v3.3-mapdrawer.sif, invocado por publicar_vistas.sh
 # con el intérprete del venv de LANOT_tools:
 #
 #   /opt/lanot-tools/venv/bin/python /publicador/publicar_vistas.py …

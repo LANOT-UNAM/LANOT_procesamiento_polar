@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# LANOT - UNAM | MiRS de METOP a GeoTIFF y vistas, con Polar2Grid v3.2
+# LANOT - UNAM | MiRS de METOP a GeoTIFF y vistas, con Polar2Grid v3.3
 # ==============================================================================
 #
 # NPR-MIRS-IMG de AMSU-A + MHS (run_mirs_metop.sh) → GeoTIFF de datos + vistas.
@@ -31,7 +31,7 @@
 #   MIRS_METOP_VISTAS   Vistas                (def. /data/output/metop/vistas/mirs)
 #   MIRS_METOP_P2G_STATE Marcadores .done     (def. /data/output/metop/state/polar2grid_mirs)
 #   MIRS_METOP_P2G_LOG  Raíz de logs          (def. /var/log/lanot/polares)
-#   P2G_CONTAINER       Imagen .sif           (def. /opt/containers/polar2grid_v3.2-mapdrawer.sif)
+#   P2G_CONTAINER       Imagen .sif           (def. /opt/containers/polar2grid_v3.3-mapdrawer.sif)
 #   P2G_GRID_CONFIG     Rejillas propias      (def. <repo>/config/grid.yaml)
 #   P2G_GRID_5KM        Rejilla               (def. wgs84_geo_5km)
 #   P2G_COLORTABLES     Paletas del host      (def. /usr/local/share/lanot/colortables)
@@ -40,7 +40,7 @@
 
 set -euo pipefail
 
-SIF_P2G="${P2G_CONTAINER:-/opt/containers/polar2grid_v3.2-mapdrawer.sif}"
+SIF_P2G="${P2G_CONTAINER:-/opt/containers/polar2grid_v3.3-mapdrawer.sif}"
 
 HOST_IN="${MIRS_METOP_IN:-/data/output/metop/level2/mirs}"
 OUT_TIF="${MIRS_METOP_GEOTIFF:-/data/output/metop/geotiff/mirs}"
@@ -155,7 +155,7 @@ case "$NOMBRE" in
     *) echo "ERROR: $NOMBRE no es un NPR-MIRS-IMG de METOP-B (ma1) o METOP-C (ma3)" >&2; exit 1 ;;
 esac
 
-echo "=== POLAR2GRID v3.2 | MiRS | $SATELITE | $NOMBRE ==="
+echo "=== POLAR2GRID v3.3 | MiRS | $SATELITE | $NOMBRE ==="
 
 MARKER="$STATE_DIR/$NOMBRE.done"
 if [ -f "$MARKER" ] && [ "$MARKER" -nt "$IMG" ] && [ "$FORCE" -eq 0 ]; then

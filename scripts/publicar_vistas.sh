@@ -38,7 +38,7 @@
 # Variables de entorno (para pruebas o rutas alternas):
 #   PUB_VISTAS       Raíz de vistas    (def. /data/output/jpss/vistas)
 #   PUB_DESTINO      Carpeta de salida (def. /data/publicacion/vistas_AAAAMMDD)
-#   PUB_CONTAINER    Imagen .sif       (def. …/polar2grid_v3.2-mapdrawer.sif)
+#   PUB_CONTAINER    Imagen .sif       (def. …/polar2grid_v3.3-mapdrawer.sif)
 #   PUB_COLORTABLES  Paletas del host  (def. /usr/local/share/lanot/colortables)
 #   PUB_MINIATURA    Lado de miniatura (def. 480)
 #   PUB_HUECO_MIN    Corte entre pasadas, en minutos (def. 45)
@@ -52,7 +52,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-SIF_P2G="${PUB_CONTAINER:-/opt/containers/polar2grid_v3.2-mapdrawer.sif}"
+SIF_P2G="${PUB_CONTAINER:-/opt/containers/polar2grid_v3.3-mapdrawer.sif}"
 VISTAS="${PUB_VISTAS:-/data/output/jpss/vistas}"
 COLORTABLES="${PUB_COLORTABLES:-/usr/local/share/lanot/colortables}"
 MINIATURA="${PUB_MINIATURA:-480}"

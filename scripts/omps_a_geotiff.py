@@ -2,18 +2,19 @@
 # ==============================================================================
 # omps_a_geotiff.py — V8TOZ de CSPP OMPS EDR → GeoTIFF float32 en una rejilla
 #
-# Corre DENTRO de polar2grid_v3.2-mapdrawer.sif, con el intérprete del bundle de
+# Corre DENTRO de polar2grid_v3.3-mapdrawer.sif, con el intérprete del bundle de
 # Polar2Grid, que es el que trae rasterio y netCDF4:
 #
 #   /opt/polar2grid/libexec/python_runtime/bin/python3 omps_a_geotiff.py \
 #       --grid-config /config/grid.yaml --grid wgs84_geo_5km -o /salida V8TOZ-EDR_*.nc
 #
-# POR QUÉ NO POLAR2GRID: el lector de OMPS llega en Polar2Grid 3.3 y tenemos la
-# 3.2. El `omps_edr` de Satpy que ya trae el bundle es para los productos de
-# NASA (TC_EDR_TO3-*.h5) y exige la órbita en el nombre del archivo, que los de
-# CSPP no llevan. Este script ocupa el lugar que ocuparía `polar2grid.sh -w
-# geotiff`: entrega el dato en la rejilla y nada más; la vista la hace
-# geotiff2view, como con el resto de Level 2. El día que llegue la 3.3 se borra.
+# POR QUÉ NO POLAR2GRID: se escribió con la 3.2, cuyo `omps_edr` era para los
+# productos de NASA (TC_EDR_TO3-*.h5) y exigía la órbita en el nombre del
+# archivo, que los de CSPP no llevan. Este script ocupa el lugar que ocuparía
+# `polar2grid.sh -w geotiff`: entrega el dato en la rejilla y nada más; la vista
+# la hace geotiff2view, como con el resto de Level 2. La 3.3 ya lee los V8TOZ
+# de CSPP: pasar el ozono a su lector y borrar este script es el paso 5 del
+# estado, "2026-12-14".
 #
 # POR QUÉ SE RASTERIZA LA HUELLA Y NO VECINO MÁS CERCANO: el pixel de OMPS
 # cambia mucho según el satélite —177 columnas en NOAA-21, 139 en NOAA-20, 35 en

@@ -529,7 +529,7 @@ Lo que pasa de esta edad se borra solo: en `/data/output/` lo hace `scripts/limp
 - **Contenido**: V8TOS-EDR: s_ColumnamountSO2_{PBL,TRL,TRM,STL} (columna de SO₂ supuesta en capa límite, 0–5, 5–10 y 15–19 km) [DU]; s_{TRL,TRM,STL}O3 (ozono total corregido por SO₂) [DU]; copia de ColumnAmountO3, AerosolIndex y Reflectivity331 del V8TOZ
 - **Formato**: NetCDF4
 - **Resolución**: swath: 12×10 km (j02), 12×17 km (j01) en nadir
-- **Notas**: Solo de día. Un V8TOS por V8TOZ. Sin vista todavía: el lector llega en Polar2Grid 3.3; mientras, omps_a_geotiff.py.
+- **Notas**: Solo de día. Un V8TOS por V8TOZ. Sin vista todavía: el lector omps_edr de Polar2Grid 3.3 ya lo lee; falta elegir cuál SO₂ se publica.
 
 <details><summary>Para operación</summary>
 
@@ -1117,7 +1117,7 @@ Lo que pasa de esta edad se borra solo: en `/data/output/` lo hace `scripts/limp
 - **Contenido**: ColumnAmountO3 [DU]
 - **Formato**: GeoTIFF float32
 - **Resolución**: wgs84_geo_5km
-- **Notas**: Solo de día. Lo escribe un convertidor propio hasta que Polar2Grid 3.3 traiga lector.
+- **Notas**: Solo de día. Lo escribe un convertidor propio (omps_a_geotiff.py), por retirarse ahora que Polar2Grid 3.3 trae lector.
 
 <details><summary>Para operación</summary>
 
