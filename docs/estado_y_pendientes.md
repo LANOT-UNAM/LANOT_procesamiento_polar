@@ -59,13 +59,16 @@ que depende de la versión (tarball, enlace `polar2grid_v_3_3`, rótulos), fila 
 **Plan** —primero cambiar de versión sin cambiar nada más, y después lo nuevo, para que una
 diferencia en las vistas se sepa de dónde viene—:
 
-1. Compilar en tahan (`./contenedores/construir.sh polar2grid_v3.3-mapdrawer`) sin instalar
-   en `/opt/containers`, y `apptainer test`.
+1. ~~Compilar en tahan sin instalar en `/opt/containers`, y `apptainer test`.~~ **Hecho el
+   2026-12-14**: el `%test` pasa entero, los siete parches en su sitio.
 2. Opcional: los datos de prueba de SSEC, para probar el bundle fuera de nuestra cadena.
-3. A/B hacia `/data/tmp`, con `L1G_CONTAINER`, `P2G_CONTAINER`, `AVHRR_CONTAINER` y
-   `PUB_CONTAINER` apuntando al `.sif` nuevo: Level 1 (RGB, DNB, bandas), todas las secciones
-   de EDR, AVHRR, MiRS y sondeos de METOP. `gdalinfo -checksum` dice dónde mirar; con este
-   salto de Satpy se esperan diferencias, así que hay que ver las vistas lado a lado.
+3. A/B hacia `/data/tmp` con `scripts/comparar_p2g.sh`: corre los cinco renderizadores sobre
+   las mismas entradas con cada imagen —Level 1 y EDR de las pasadas de `-p`, y AVHRR, MiRS y
+   sondeos de METOP— y compara los GeoTIFF píxel por píxel con `scripts/comparar_geotiff.py`
+   (máscara de válidos y cuánto difieren, no solo "distinto"), además de qué vistas salieron
+   en una y no en la otra. Con este salto de Satpy se esperan diferencias: el informe dice
+   dónde mirar, y las vistas hay que verlas lado a lado. `publicar_vistas.sh` no entra, porque
+   no renderiza.
 4. Cambio de versión: el `.sif` por omisión en `run_polar2grid_{l1,edr,avhrr,mirs_metop,heap_metop}.sh`
    y `publicar_vistas.sh`, CLAUDE.md y docs; reinstalar.
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
