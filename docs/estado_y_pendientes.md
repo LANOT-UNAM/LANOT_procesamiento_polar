@@ -100,9 +100,15 @@ NOAA-21 (14 dic 19:49 y 13 dic 20:09 UTC), filtros por omisión, `wgs84_geo_5km`
 en `/data/tmp/so2_trm_pbl_20261214` de tahan; comparación en
 https://claude.ai/artifact/NErCyYS1dRiQ5Nd3RZpaoA (privada). El PBL tiene un fondo unas 8
 veces mayor (mediana ~2 DU contra ~0.25, y la mitad de los píxeles arriba de 2 DU) y se le
-nota el rayado de los bordes del barrido. Ninguno de los dos ve el Popocatépetl en esas
-pasadas, así que no sirven para elegir producto para el volcán. El 14, PBL y TRM coinciden en
-un máximo por Poza Rica (20.05° N, 97.45° W); el 13, no. Detalles para cuando se integre:
+nota el rayado de los bordes del barrido. **El Popocatépetl sí sale, en casi todas las
+pasadas** (corrige una primera lectura que decía que no: en la vista completa, con 0–20 DU,
+unos píxeles de 5 DU no se distinguen). Recorriendo los 735 V8TOS en disco (30 nov–14 dic),
+con el filtro de `ErrorFlag` y eclipse del lector, el máximo a menos de 60 km del cráter
+contra un anillo de 150–600 km: en las mejores pasadas, TRM 10–16 DU sobre un fondo de
+0.1–0.2 (z de 36 a 47); PBL 33–79 DU sobre 0.4–1.5 ± 2–3, con z siempre menor y manchas de
+más de 10 DU donde no hay fuente. **Lo que sugiere: TRM para la vista**; PBL solo tendría
+sentido promediado en muchos días, para fuentes industriales. Falta que se decida. El 14,
+PBL y TRM coinciden en un máximo por Poza Rica (20.05° N, 97.45° W); el 13, no. Detalles para cuando se integre:
 `geotiff2view` no acepta `--colorbar` (es de mapdrawer) y pinta la barra solo con `-p`; los
 productos se llaman `s_ColumnamountSO2_{PBL,TRL,TRM,STL}` y necesitan su entrada en
 `product_map` (sin ella el rótulo dice "NOAA-21 OMPS" a secas); el lector también saca
