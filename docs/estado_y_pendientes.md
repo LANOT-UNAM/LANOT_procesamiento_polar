@@ -88,7 +88,9 @@ diferencia en las vistas se sepa de dónde viene—:
    catálogo; los planes no se tocan, son registro). **Falta desplegar, en este orden**: copiar
    `polar2grid_v3.3-mapdrawer.sif` a `/opt/containers`, y después `git pull` +
    `sudo ./scripts/instalar.sh`. `instalar.sh` no comprueba qué imágenes existen: al revés,
-   el primer render del cron fallaría por no encontrar la imagen.
+   el primer render del cron fallaría por no encontrar la imagen. **Desplegado el 2026-12-14
+   hacia las 17:40 (CST)**: el `.sif` de `/opt/containers` es idéntico al compilado y los seis
+   scripts instalados apuntan a él. Falta ver la primera pasada real (racimo de 01–03).
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
    comprobación al `%test`), y vistas de V8TOS con la elección de cuál SO₂ se publica.
 6. Al retirar la receta de 3.2: quitar los dos de #3450 de `aplicar_parches_satpy.py`.

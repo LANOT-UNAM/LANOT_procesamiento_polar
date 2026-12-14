@@ -17,13 +17,11 @@ Todo (comentarios, mensajes de log, documentación) está en español. Mantener 
 Detalle en `docs/estado_y_pendientes.md`, secciones "2026-12-14", "2026-12-02", "2026-11-27", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-18", "2026-11-16" y "2026-11-14",
 y en `docs/plan_metop.md`.
 
-0. **Desplegar Polar2Grid 3.3** (estado, "2026-12-14"). Compilada, y el A/B contra la 3.2
-   dio GeoTIFF idénticos píxel por píxel. Los scripts ya apuntan a
-   `polar2grid_v3.3-mapdrawer.sif`. En tahan, **en este orden**: copiar el `.sif` de
-   `/opt/contenedores` a `/opt/containers` y después `git pull` + `sudo ./scripts/instalar.sh`
-   (al revés, el cron buscaría una imagen que no existe). El `.sif` de la 3.2 se queda unos
-   días por si hay que volver; luego se retiran su receta, su fila en `tarballs.tsv` y los
-   dos parches de #3450 de `aplicar_parches_satpy.py`.
+0. **Polar2Grid 3.3 en operación desde el 2026-12-14** (estado, "2026-12-14"); el A/B contra
+   la 3.2 dio GeoTIFF idénticos píxel por píxel. Falta revisar la primera pasada real. El
+   `.sif` de la 3.2 se queda unos días en `/opt/containers` por si hay que volver; luego se
+   retiran su receta, su fila en `tarballs.tsv` y los dos parches de #3450 de
+   `aplicar_parches_satpy.py`.
 1. **Vistas de V8TOS con el lector `omps_edr` de Polar2Grid 3.3**, ya disponible (decidido
    el 2026-11-18 esperar a él; no se extiende `omps_a_geotiff.py`, que se borra al pasar el
    ozono al mismo lector). Falta la elección
