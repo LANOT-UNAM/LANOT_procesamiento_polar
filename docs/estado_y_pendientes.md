@@ -132,9 +132,13 @@ productos se llaman `s_ColumnamountSO2_{PBL,TRL,TRM,STL}` y necesitan su entrada
 - Probado en tahan desde una copia del repo en `/data/tmp/prueba_so2_20261214`, con la
   imagen 3.3 sin recompilar, sobre `j02_d20261214_t194916`: `so2: 1 geotiff, 1 vistas`,
   todo lo demás igual que en producción, 4 min 20 s.
-- **Desplegar, en este orden**: empujar LANOT_tools y este repo; recompilar
-  `polar2grid_v3.3-mapdrawer`; copiar el `.sif` a `/opt/containers`; `git pull` +
-  `sudo ./scripts/instalar.sh`.
+- **Desplegado el 2026-12-14 hacia las 18:15 (CST).** La primera compilación salió de la
+  receta anterior (pin `c2b4b49`, sin rótulo): se compiló antes del `git pull` del clon. Al
+  verificar conviene leer la etiqueta, no solo que el `%test` pase: `apptainer inspect
+  <sif> | grep LANOT_tools`. La segunda quedó bien: `400593b`, `SO2 (5-10 km)` en DU.
+- **Corrección del mismo día**: `so2.cpt` entra en `CPT_CON_NODATA_PROPIO`. Con `-b`, fuera
+  del barrido se pintaba con su `B` —azul marino, el color de 0 DU— y no se veía el borde de
+  la pasada; su `N` es negro. Probado sobre `j02_d20261214_t194916`. Falta instalarlo.
 
 ## 2026-12-11: el archivo polar, por día del año y sin tar (sin desplegar)
 

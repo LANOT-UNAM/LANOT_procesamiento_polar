@@ -22,14 +22,10 @@ y en `docs/plan_metop.md`.
    `.sif` de la 3.2 se queda unos días en `/opt/containers` por si hay que volver; luego se
    retiran su receta, su fila en `tarballs.tsv` y los dos parches de #3450 de
    `aplicar_parches_satpy.py`.
-1. **SO₂ TRM de OMPS: integrado, falta desplegar** (decidido el 2026-12-14; estado,
-   "2026-12-14"). En tahan, **en este orden**: empujar LANOT_tools (`400593b`, el rótulo) y
-   este repo; recompilar `polar2grid_v3.3-mapdrawer` (pin nuevo; trae también `--resample`
-   de LANOT_tools, que cambia los bordes entre colores de las vistas con paleta); copiar el
-   `.sif` a `/opt/containers`; `git pull` + `sudo ./scripts/instalar.sh`. Con el `.sif`
-   viejo la vista sale igual pero rotulada "NOAA-21 OMPS" a secas. Después: pasar el ozono
-   a `omps_edr` comparando contra `omps_a_geotiff.py` (vecino más cercano contra huella) y
-   borrar ese script.
+1. **SO₂ TRM de OMPS en operación desde el 2026-12-14** (estado, "2026-12-14"). Falta
+   instalar la corrección del fondo (`so2.cpt` en `CPT_CON_NODATA_PROPIO`) y ver la primera
+   pasada real. Después: pasar el ozono a `omps_edr` comparando contra `omps_a_geotiff.py`
+   (vecino más cercano contra huella) y borrar ese script.
 2. **Avisos de fallos (`vigilar.sh`)**: propuesta en el estado, sección "2026-11-18". Falta
    decidir el canal (tahan no tiene `mail`) y a quién le llega.
 3. **Apagar la rama METOP vieja: se decide el miércoles 2026-12-09**, entre Alejandro y

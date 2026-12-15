@@ -261,6 +261,10 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/pasadas.sh"
 CPT_CON_NODATA_PROPIO=(
     cld_top_press.cpt
     atmosrainbow.cpt
+    # Su B (azul marino) es "fondo sin pluma y ruido negativo", el mismo color
+    # que 0 DU; su N es negro. Con -b, fuera del barrido salía azul marino y no
+    # se veía dónde termina la pasada (2026-12-14, primera vista de SO₂).
+    so2.cpt
 )
 
 honra_su_nodata() {
