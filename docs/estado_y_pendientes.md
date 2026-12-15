@@ -96,7 +96,9 @@ diferencia en las vistas se sepa de dónde viene—:
    todas sus etapas en ok, y todos los logs de Polar2Grid son de `polar2grid_v_3_3`. El
    aviso `Multiple product names map to the same identifier in Satpy` de Level 1 (14 por
    pasada nocturna) no es de la 3.3: la 3.2 lo da igual en la pasada de noche del A/B, y
-   ninguna de las dos en la de día. Falta la primera pasada de día, con ozono y SO₂.
+   ninguna de las dos en la de día. **Primera pasada de día, el mismo 15**
+   (`j01_d20261215_t184905`, 18:49 UTC): todas las etapas en ok, 42 GeoTIFF y 22 vistas, con
+   ozono, SO₂ e inundaciones. La de NOAA-21 de las 19:30 UTC seguía en curso al anotarlo.
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
    comprobación al `%test`), y vistas de V8TOS con la elección de cuál SO₂ se publica.
 6. Al retirar la receta de 3.2: quitar los dos de #3450 de `aplicar_parches_satpy.py`.
@@ -146,6 +148,14 @@ productos se llaman `s_ColumnamountSO2_{PBL,TRL,TRM,STL}` y necesitan su entrada
   del barrido se pintaba con su `B` —azul marino, el color de 0 DU— y no se veía el borde de
   la pasada; su `N` es negro. Probado sobre `j02_d20261214_t194916`. Instalado ese mismo
   día (verificado el 2026-12-15 en `/opt/lanot/polares`); no toca la imagen.
+- **Primera vista real, 2026-12-15** (`noaa20_omps_s_ColumnamountSO2_TRM_20261215_185006`):
+  rótulo `SO2 (5-10 km)`, fuera del barrido en negro y fondo parejo cerca de 0 DU. El
+  Popocatépetl quedaba fuera: el borde oeste del barrido pasaba por la costa de Veracruz.
+  Falta una pasada que lo cubra.
+- **Para el paso del ozono a `omps_edr`**: la vista de `omps_a_geotiff.py` saca arcos
+  morados sueltos bajo el borde sur del barrido (sobre Colombia y Venezuela), y no es de la
+  3.3: ya estaban en `noaa20_omps_ColumnAmountO3_20261214_190805`, hecha con la 3.2. La de
+  SO₂, que sale de `omps_edr`, no los tiene. Verificarlo al comparar los dos.
 
 ## 2026-12-11: el archivo polar, por día del año y sin tar (sin desplegar)
 
