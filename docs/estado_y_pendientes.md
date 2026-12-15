@@ -107,12 +107,34 @@ con el filtro de `ErrorFlag` y eclipse del lector, el máximo a menos de 60 km d
 contra un anillo de 150–600 km: en las mejores pasadas, TRM 10–16 DU sobre un fondo de
 0.1–0.2 (z de 36 a 47); PBL 33–79 DU sobre 0.4–1.5 ± 2–3, con z siempre menor y manchas de
 más de 10 DU donde no hay fuente. **Lo que sugiere: TRM para la vista**; PBL solo tendría
-sentido promediado en muchos días, para fuentes industriales. Falta que se decida. El 14,
+sentido promediado en muchos días, para fuentes industriales. El 14,
 PBL y TRM coinciden en un máximo por Poza Rica (20.05° N, 97.45° W); el 13, no. Detalles para cuando se integre:
 `geotiff2view` no acepta `--colorbar` (es de mapdrawer) y pinta la barra solo con `-p`; los
 productos se llaman `s_ColumnamountSO2_{PBL,TRL,TRM,STL}` y necesitan su entrada en
 `product_map` (sin ella el rótulo dice "NOAA-21 OMPS" a secas); el lector también saca
 `ColumnAmountO3` de los V8TOS.
+
+**Decidido el 2026-12-14: se publica TRM, e integrado ese día (sin desplegar).**
+
+- `run_polar2grid_edr.sh` enlaza los V8TOS de la ventana en el staging de OMPS y llama a
+  `omps_edr` con `-p s_ColumnamountSO2_TRM` a `wgs84_geo_5km`, con los filtros por omisión
+  (no mira `s_QualityFlags_TRM`). Vista con `so2.cpt` (0–20 DU) en `vistas/omps`, junto al
+  ozono. El marcador lleva una línea `so2:` aparte, y el log de Polar2Grid que queda en
+  `geotiff/omps` se borra como en los demás.
+- Rótulo `SO2 (5-10 km)` en `product_map`: LANOT_tools `400593b`, con su prueba. El pin del
+  `.def` de la 3.3 pasa de `c2b4b49` a `400593b`, y con él entra `fa97072` (`--resample`):
+  `geotiff2view` con paleta escala por vecino más cercano y deja de inventar colores entre
+  los índices de la paleta. Las vistas con CPT a `-s 0.5` cambian en los bordes entre
+  colores; los GeoTIFF no. El `%post` y el `%test` comprueban el rótulo y que el lector
+  `omps_edr` tenga `--filter-so2-by-error-flag`.
+- Catálogo: fila `gt-omps-so2`. Galería: la sección `omps` se llama "Ozono y SO₂".
+  `publicar_kawak.sh` copia todo `vistas/omps`, así que el SO₂ llega a `jpss/omps/` solo.
+- Probado en tahan desde una copia del repo en `/data/tmp/prueba_so2_20261214`, con la
+  imagen 3.3 sin recompilar, sobre `j02_d20261214_t194916`: `so2: 1 geotiff, 1 vistas`,
+  todo lo demás igual que en producción, 4 min 20 s.
+- **Desplegar, en este orden**: empujar LANOT_tools y este repo; recompilar
+  `polar2grid_v3.3-mapdrawer`; copiar el `.sif` a `/opt/containers`; `git pull` +
+  `sudo ./scripts/instalar.sh`.
 
 ## 2026-12-11: el archivo polar, por día del año y sin tar (sin desplegar)
 

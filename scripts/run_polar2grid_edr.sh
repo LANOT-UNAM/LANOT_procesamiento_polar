@@ -44,7 +44,7 @@
 #   P2G_ACSPO_IN    Entrada ACSPO/SST (def. /data/output/jpss/level2/acspo)
 #   P2G_FIRE_IN     Entrada incendios (def. /data/output/jpss/level2/fires)
 #   P2G_SOUNDER_IN  Entrada sondeos   (def. /data/output/jpss/level2/sounder)
-#   P2G_OMPS_IN     Entrada ozono     (def. /data/output/jpss/level2/omps)
+#   P2G_OMPS_IN     Entrada OMPS      (def. /data/output/jpss/level2/omps)
 #   P2G_MIRS_IN     Entrada MiRS      (def. /data/output/jpss/level2/mirs)
 #   P2G_FLOOD_TIF   GeoTIFF de flood  (def. /data/output/jpss/geotiff/flood)
 #   P2G_GEOTIFF     Raíz de GeoTIFF   (def. /data/output/jpss/geotiff)
@@ -79,9 +79,10 @@ HOST_FIRE_IN="${P2G_FIRE_IN:-/data/output/jpss/level2/fires}"
 # órbita: se empareja por la ventana temporal de la pasada, como el resto de
 # Level 2. Ver la nota del bloque de renderizado.
 HOST_SOUNDER_IN="${P2G_SOUNDER_IN:-/data/output/jpss/level2/sounder}"
-# Ozono total de CSPP OMPS EDR (V8TOz). Tampoco es VIIRS, y es el único conjunto
-# cuyo GeoTIFF no sale de Polar2Grid sino de omps_a_geotiff.py, que es de antes
-# del lector omps_edr de la 3.3. Ver la nota del bloque de renderizado.
+# OMPS: ozono total (V8TOZ, de CSPP OMPS EDR) y SO₂ (V8TOS, de CSPP OMPS TOS).
+# Tampoco es VIIRS. El GeoTIFF del ozono no sale de Polar2Grid sino de
+# omps_a_geotiff.py, que es de antes del lector omps_edr de la 3.3; el del SO₂
+# sí sale de ese lector. Ver las notas del bloque de renderizado.
 HOST_OMPS_IN="${P2G_OMPS_IN:-/data/output/jpss/level2/omps}"
 # Microondas de ATMS, CSPP MiRS. Como los sondeos, no es VIIRS: se empareja por la
 # ventana de la pasada y va a la rejilla de 5 km (el pixel de ATMS mide de 16 km en
@@ -186,6 +187,10 @@ PALETAS=(
     # Ozono total. Rango fijo por la misma razón que los sondeos: ver el
     # encabezado del CPT.
     "ColumnAmountO3:omps_toz.cpt"
+    # SO₂ de OMPS, capa de 5-10 km. Rango fijo de 0 a 20 DU, para que dos días
+    # se comparen. "amount" va en minúscula en el nombre de la variable de
+    # CSPP, así que este token y el del ozono no se pisan.
+    "s_ColumnamountSO2_TRM:so2.cpt"
     # Microondas de MiRS, rango fijo por lo mismo. _tpw_ con guiones bajos para
     # que el token no case dentro de otra palabra.
     "rain_rate:mirs_rain_rate.cpt"
@@ -654,6 +659,7 @@ FIRE_COUNT=0
 FIRE_M_COUNT=0
 SOUNDER_COUNT=0
 OMPS_COUNT=0
+OMPS_TOS_COUNT=0
 MIRS_COUNT=0
 [ -d "$HOST_EDR_IN" ] && EDR_COUNT=$(enlazar_en_ventana "$STAGING_EDR" "$HOST_EDR_IN" "JRR-")
 [ -d "$HOST_LSR_IN" ] && LSR_COUNT=$(enlazar_en_ventana "$STAGING_LSR" "$HOST_LSR_IN" "SurfRefl_")
@@ -679,6 +685,10 @@ MIRS_COUNT=0
 # los sondeos, por ventana y no por órbita: el mismo sobrevuelo es b45236 en
 # VIIRS y b45237 en OMPS.
 [ -d "$HOST_OMPS_IN" ] && OMPS_COUNT=$(enlazar_en_ventana "$STAGING_OMPS" "$HOST_OMPS_IN" "V8TOZ-EDR")
+# Y los V8TOS (SO₂), al mismo staging: los dos lectores se separan por el glob
+# de -f, no por directorio. Llegan del nivel 3 de procesar_pasada.sh (OMPS TOS
+# come los V8TOZ), antes de este renderizado, que es el nivel 4.
+[ -d "$HOST_OMPS_IN" ] && OMPS_TOS_COUNT=$(enlazar_en_ventana "$STAGING_OMPS" "$HOST_OMPS_IN" "V8TOS-EDR")
 # Solo el IMG, que es el que lee el lector mirs; el SND son perfiles. Uno por
 # pasada: MiRS agrega los gránulos, y si se reprocesó, enlazar_en_ventana se
 # queda con el más reciente (el nombre lleva _c<creación>, como los JRR-*).
@@ -693,6 +703,7 @@ echo "  ACSPO:    $ACSPO_COUNT productos en la ventana"  | tee -a "$LOG_FILE"
 echo "  FIRE:     $FIRE_COUNT AFIMG y $FIRE_M_COUNT AFMOD en la ventana" | tee -a "$LOG_FILE"
 echo "  SONDEOS:  $SOUNDER_COUNT productos en la ventana" | tee -a "$LOG_FILE"
 echo "  OZONO:    $OMPS_COUNT productos en la ventana"    | tee -a "$LOG_FILE"
+echo "  SO2:      $OMPS_TOS_COUNT productos en la ventana" | tee -a "$LOG_FILE"
 echo "  MIRS:     $MIRS_COUNT productos en la ventana"    | tee -a "$LOG_FILE"
 
 REF_FILE=$(mktemp -t p2g_ref_XXXXXX)
@@ -930,6 +941,28 @@ else
     echo "  ⚠ Sin ozono para esta pasada: se omite ese renderizado (de noche no hay)" | tee -a "$LOG_FILE"
 fi
 
+if [ "$OMPS_TOS_COUNT" -gt 0 ]; then
+    # SO₂ (V8TOS), con el lector omps_edr de Polar2Grid 3.3. De los cuatro SO₂
+    # del archivo se pide solo TRM, la capa de 5-10 km: es la de la pluma del
+    # Popocatépetl (cráter a 5.4 km). Se compararon TRM y PBL sobre dos semanas
+    # el 2026-12-14 (estado, "2026-12-14"): en las pasadas con emisión, TRM da
+    # 10-16 DU sobre un fondo de 0.1-0.2; PBL satura y deja manchas de más de
+    # 10 DU donde no hay fuente, porque supone la capa donde OMPS es menos
+    # sensible.
+    #
+    # Filtros: los del lector por omisión —fuera ErrorFlag distinto de 0, 1 y 5,
+    # eclipse y negativos—, que son los que se vieron en la comparación. El
+    # lector no mira s_QualityFlags_TRM.
+    #
+    # Misma rejilla de 5 km que el ozono y los sondeos. El lector remuestrea por
+    # vecino más cercano, no por huella como omps_a_geotiff.py; a 5 km, y con el
+    # píxel de OMPS de 10 km o más, no deja huecos.
+    en_contenedor "SO2 (OMPS)" \
+        "cd /output_omps_tif && polar2grid.sh -v -r omps_edr -w geotiff -p s_ColumnamountSO2_TRM --grid-configs /config/grid.yaml -g $GRID_5KM --dtype float32 --no-enhance -f /input_omps/V8TOS-EDR*.nc"
+else
+    echo "  ⚠ Sin SO2 para esta pasada: se omite ese renderizado (de noche no hay)" | tee -a "$LOG_FILE"
+fi
+
 if [ "$MIRS_COUNT" -gt 0 ]; then
     # Microondas de ATMS (CSPP MiRS). El lector mirs aplica la corrección de
     # limbo a las temperaturas de brillo: sin ella la orilla del barrido sale
@@ -1061,8 +1094,9 @@ vestir "Vistas de incendios" "$HOST_FIRE_TIF_OUT" /output_fire_tif /output_fire_
 # se puede leer. El -s 1 final es el que gana.
 vestir "Vistas de sondeos" "$HOST_SOUNDER_TIF_OUT" /output_sounder_tif /output_sounder_img \
        geotiff2view . 1 '' '-s 1'
-# El ozono va en la misma rejilla de 5 km que los sondeos, y por lo mismo sin -s 0.5.
-vestir "Vistas de ozono" "$HOST_OMPS_TIF_OUT" /output_omps_tif /output_omps_img \
+# El ozono y el SO₂ van en la misma rejilla de 5 km que los sondeos, y por lo
+# mismo sin -s 0.5. Comparten directorio; cada uno toma su CPT de PALETAS.
+vestir "Vistas de OMPS (ozono y SO2)" "$HOST_OMPS_TIF_OUT" /output_omps_tif /output_omps_img \
        geotiff2view . 1 '' '-s 1'
 # Microondas: vista solo de lluvia, agua precipitable y 165 GHz. clw, tskin y
 # 88 GHz quedan como dato. También a 5 km y sin -s 0.5.
@@ -1162,7 +1196,7 @@ contar_nuevos() {
 # productos. Lo que dice ya quedó en $LOG_FILE, así que se descarta para no
 # ensuciar el árbol de salida.
 find "$HOST_TIF_OUT" "$HOST_LSR_TIF_OUT" "$HOST_ACSPO_TIF_OUT" "$HOST_FIRE_TIF_OUT" \
-     "$HOST_SOUNDER_TIF_OUT" "$HOST_MIRS_TIF_OUT" \
+     "$HOST_SOUNDER_TIF_OUT" "$HOST_MIRS_TIF_OUT" "$HOST_OMPS_TIF_OUT" \
      -maxdepth 1 -name '*.log' -delete 2>/dev/null || true
 
 TIF_ATMOS=$(contar_nuevos "$HOST_TIF_OUT"       '*.tif')
@@ -1170,20 +1204,23 @@ TIF_LSR=$(contar_nuevos   "$HOST_LSR_TIF_OUT"   '*.tif')
 TIF_SST=$(contar_nuevos   "$HOST_ACSPO_TIF_OUT" '*.tif')
 TIF_FIRE=$(contar_nuevos  "$HOST_FIRE_TIF_OUT"  '*.tif')
 TIF_SOUNDER=$(contar_nuevos "$HOST_SOUNDER_TIF_OUT" '*.tif')
-TIF_OMPS=$(contar_nuevos  "$HOST_OMPS_TIF_OUT"  '*.tif')
+# Ozono y SO₂ comparten directorio: se cuentan por el nombre de la variable.
+TIF_OMPS=$(contar_nuevos  "$HOST_OMPS_TIF_OUT"  '*ColumnAmountO3*.tif')
+TIF_SO2=$(contar_nuevos   "$HOST_OMPS_TIF_OUT"  '*ColumnamountSO2*.tif')
 TIF_MIRS=$(contar_nuevos  "$HOST_MIRS_TIF_OUT"  '*.tif')
 JPG_ATMOS=$(contar_nuevos "$HOST_IMG_OUT"       '*.jpg')
 JPG_LSR=$(contar_nuevos   "$HOST_LSR_IMG_OUT"   '*.jpg')
 JPG_SST=$(contar_nuevos   "$HOST_ACSPO_IMG_OUT" '*.jpg')
 JPG_FIRE=$(contar_nuevos  "$HOST_FIRE_IMG_OUT"  '*.jpg')
 JPG_SOUNDER=$(contar_nuevos "$HOST_SOUNDER_IMG_OUT" '*.jpg')
-JPG_OMPS=$(contar_nuevos  "$HOST_OMPS_IMG_OUT"  '*.jpg')
+JPG_OMPS=$(contar_nuevos  "$HOST_OMPS_IMG_OUT"  '*ColumnAmountO3*.jpg')
+JPG_SO2=$(contar_nuevos   "$HOST_OMPS_IMG_OUT"  '*ColumnamountSO2*.jpg')
 JPG_MIRS=$(contar_nuevos  "$HOST_MIRS_IMG_OUT"  '*.jpg')
 JPG_FLOOD=$(contar_nuevos "$HOST_FLOOD_IMG_OUT" '*.jpg')
 SVG_SKEWT=$(contar_nuevos "$HOST_SKEWT_OUT" '*.svg')
 
-TIF_TOTAL=$((TIF_ATMOS + TIF_LSR + TIF_SST + TIF_FIRE + TIF_SOUNDER + TIF_OMPS + TIF_MIRS))
-JPG_TOTAL=$((JPG_ATMOS + JPG_LSR + JPG_SST + JPG_FIRE + JPG_SOUNDER + JPG_OMPS + JPG_MIRS + JPG_FLOOD))
+TIF_TOTAL=$((TIF_ATMOS + TIF_LSR + TIF_SST + TIF_FIRE + TIF_SOUNDER + TIF_OMPS + TIF_SO2 + TIF_MIRS))
+JPG_TOTAL=$((JPG_ATMOS + JPG_LSR + JPG_SST + JPG_FIRE + JPG_SOUNDER + JPG_OMPS + JPG_SO2 + JPG_MIRS + JPG_FLOOD))
 
 echo "--- fin --- $(date +%H:%M:%S)" >> "$LOG_FILE"
 DURACION=$(formato_duracion $(( $(date '+%s') - START_EPOCH )))
@@ -1206,6 +1243,7 @@ fi
     echo "fire:        $TIF_FIRE geotiff, $JPG_FIRE vistas"
     echo "sondeos:     $TIF_SOUNDER geotiff, $JPG_SOUNDER vistas"
     echo "ozono:       $TIF_OMPS geotiff, $JPG_OMPS vistas"
+    echo "so2:         $TIF_SO2 geotiff, $JPG_SO2 vistas"
     echo "mirs:        $TIF_MIRS geotiff, $JPG_MIRS vistas"
     echo "skewt:       $SVG_SKEWT diagramas, $SKEWT_SIN sitios sin sondeo, $SKEWT_ERR con error"
     echo "flood:       $JPG_FLOOD vistas (el geotiff lo hace run_flood_edr.sh)"
@@ -1213,7 +1251,7 @@ fi
     echo "log:         $LOG_FILE"
 } > "$MARKER"
 
-echo "✅ ÉXITO: pasada $CLAVE — $TIF_TOTAL geotiff (atmos $TIF_ATMOS, lsr $TIF_LSR, sst $TIF_SST, fire $TIF_FIRE, sondeos $TIF_SOUNDER, ozono $TIF_OMPS, mirs $TIF_MIRS) y $JPG_TOTAL vistas (atmos $JPG_ATMOS, lsr $JPG_LSR, sst $JPG_SST, fire $JPG_FIRE, sondeos $JPG_SOUNDER, ozono $JPG_OMPS, mirs $JPG_MIRS, flood $JPG_FLOOD) y $SVG_SKEWT Skew-T en $DURACION" | tee -a "$LOG_FILE"
+echo "✅ ÉXITO: pasada $CLAVE — $TIF_TOTAL geotiff (atmos $TIF_ATMOS, lsr $TIF_LSR, sst $TIF_SST, fire $TIF_FIRE, sondeos $TIF_SOUNDER, ozono $TIF_OMPS, so2 $TIF_SO2, mirs $TIF_MIRS) y $JPG_TOTAL vistas (atmos $JPG_ATMOS, lsr $JPG_LSR, sst $JPG_SST, fire $JPG_FIRE, sondeos $JPG_SOUNDER, ozono $JPG_OMPS, so2 $JPG_SO2, mirs $JPG_MIRS, flood $JPG_FLOOD) y $SVG_SKEWT Skew-T en $DURACION" | tee -a "$LOG_FILE"
 echo "   GeoTIFF:  $GEOTIFF"  | tee -a "$LOG_FILE"
 echo "   Vistas:   $VISTAS"   | tee -a "$LOG_FILE"
 echo "   Marcador: $MARKER"   | tee -a "$LOG_FILE"

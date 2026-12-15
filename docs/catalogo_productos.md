@@ -94,6 +94,7 @@ Lo que pasa de esta edad se borra solo: en `/data/output/` lo hace `scripts/limp
 | [Temperatura en 500 hPa](#gt-sounder-t500) | CrIS+ATMS | NOAA-20, NOAA-21 | GeoTIFF float32 | sí |
 | [Temperatura de piel (sondeo)](#gt-sounder-skin) | CrIS+ATMS | NOAA-20, NOAA-21 | GeoTIFF float32 | sí |
 | [Ozono total](#gt-omps-toz) | OMPS NM | Suomi-NPP, NOAA-20, NOAA-21 | GeoTIFF float32 | sí |
+| [SO₂ en la capa de 5–10 km](#gt-omps-so2) | OMPS NM | NOAA-20, NOAA-21 | GeoTIFF float32 | sí |
 | [Tasa de lluvia (microondas)](#gt-mirs-rain) | ATMS | Suomi-NPP, NOAA-20, NOAA-21 | GeoTIFF float32 | sí |
 | [Agua precipitable total (microondas)](#gt-mirs-tpw) | ATMS | Suomi-NPP, NOAA-20, NOAA-21 | GeoTIFF float32 | sí |
 | [Temperatura de brillo a 165 GHz](#gt-mirs-btemp165) | ATMS | Suomi-NPP, NOAA-20, NOAA-21 | GeoTIFF float32 | sí |
@@ -529,7 +530,7 @@ Lo que pasa de esta edad se borra solo: en `/data/output/` lo hace `scripts/limp
 - **Contenido**: V8TOS-EDR: s_ColumnamountSO2_{PBL,TRL,TRM,STL} (columna de SO₂ supuesta en capa límite, 0–5, 5–10 y 15–19 km) [DU]; s_{TRL,TRM,STL}O3 (ozono total corregido por SO₂) [DU]; copia de ColumnAmountO3, AerosolIndex y Reflectivity331 del V8TOZ
 - **Formato**: NetCDF4
 - **Resolución**: swath: 12×10 km (j02), 12×17 km (j01) en nadir
-- **Notas**: Solo de día. Un V8TOS por V8TOZ. Sin vista todavía: el lector omps_edr de Polar2Grid 3.3 ya lo lee; falta elegir cuál SO₂ se publica.
+- **Notas**: Solo de día. Un V8TOS por V8TOZ. Se publica solo TRM (gt-omps-so2, decidido el 2026-12-14); los otros tres SO₂ y los ozonos corregidos quedan como dato.
 
 <details><summary>Para operación</summary>
 
@@ -1125,6 +1126,27 @@ Lo que pasa de esta edad se borra solo: en `/data/output/` lo hace `scripts/limp
 - Vista: `jpss/vistas/omps/` con `omps_toz.cpt`
 - Origen: omps_a_geotiff.py → run_polar2grid_edr.sh
 - Depende de: l2-omps
+
+</details>
+
+<a id="gt-omps-so2"></a>
+
+#### SO₂ en la capa de 5–10 km
+
+`gt-omps-so2` · OMPS NM · NOAA-20, NOAA-21
+
+- **Contenido**: s_ColumnamountSO2_TRM [DU]
+- **Formato**: GeoTIFF float32
+- **Resolución**: wgs84_geo_5km
+- **Notas**: Solo de día. La capa de la pluma del Popocatépetl (cráter a 5.4 km); se eligió sobre PBL, que tiene un fondo 5 a 10 veces más ruidoso (estado, "2026-12-14"). Filtros del lector por omisión: ErrorFlag 0, 1 o 5, sin eclipse, sin negativos.
+
+<details><summary>Para operación</summary>
+
+- Ruta: `jpss/geotiff/omps/` · patrón `{sat}_omps_s_ColumnamountSO2_TRM_*_wgs84_geo_5km.tif`
+- Vista: `jpss/vistas/omps/` con `so2.cpt`
+- Origen: Polar2Grid 3.3 (omps_edr) → run_polar2grid_edr.sh
+- Depende de: l2-omps-tos
+- Polar2Grid `-p`: `s_ColumnamountSO2_TRM`
 
 </details>
 

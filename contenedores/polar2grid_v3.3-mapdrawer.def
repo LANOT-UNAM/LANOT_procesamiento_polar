@@ -8,7 +8,7 @@ From: lanot_base_rocky9.sif
     Description Polar2Grid v3.3 + LANOT_tools (mapdrawer, geotiff2view, skewt) + MetaGráfica
     Version 3.3-mapdrawer-LANOT
     Base lanot_base_rocky9.sif
-    LANOT_tools_commit c2b4b490778fcbfc311f9430785cf4ef5b47b3f0
+    LANOT_tools_commit 400593baaa1cb52bba1a1d8cc852218e6f4861a0
     MetaGrafica_commit 89dfe5e018588add00222aabe8660f92e8bc49b7
 
 %help
@@ -118,7 +118,15 @@ From: lanot_base_rocky9.sif
     # Antes iba en 931ed29: el Lifted Index negativo ya no sale "n/d" en el
     # Skew-T. netCDF4 aplicaba solo el valid_range [0, 1e6] de Stability y lo borraba.
     #
-    # Antes iba en d8ccbe3 (AVHRR de METOP en product_map). c2b4b49 hace que el
+    # 400593b: el rótulo del SO₂ TRM de OMPS ('SO2 (5-10 km)'), que
+    # run_polar2grid_edr.sh renderiza desde el 2026-12-14 con el lector omps_edr;
+    # Polar2Grid no escribe la etiqueta `product`, así que con un pin anterior la
+    # vista sale "NOAA-21 OMPS" a secas. Se comprueba abajo. Entra con él
+    # fa97072 (--resample): geotiff2view con paleta escala por vecino más cercano
+    # y ya no inventa colores entre índices de la paleta. Las vistas con CPT y
+    # -s 0.5 cambian en los bordes entre colores; los GeoTIFF, no.
+    #
+    # Antes iba en c2b4b49. Antes, en d8ccbe3 (AVHRR de METOP en product_map). c2b4b49 hace que el
     # subtítulo del Skew-T diga los instrumentos del archivo (atributo
     # `instrument`): los de METOP decían "CrIS+ATMS" y son IASI+AMSU-A+MHS
     # (run_polar2grid_heap_metop.sh, 2026-11-27). Degrada en silencio: se
@@ -152,7 +160,7 @@ From: lanot_base_rocky9.sif
     # viaja DENTRO del .sif y que un pin viejo deja atrás en silencio. Las CPT
     # son la excepción de siempre: van montadas desde el host, así que ésas se
     # arreglan con git pull + install.sh en tahan, sin tocar la imagen.
-    LANOT_TOOLS_COMMIT=c2b4b490778fcbfc311f9430785cf4ef5b47b3f0
+    LANOT_TOOLS_COMMIT=400593baaa1cb52bba1a1d8cc852218e6f4861a0
 
     # MetaGráfica: skewt no dibuja pixeles, escribe un .mg y llama a `mg` para
     # compilarlo a SVG/PDF/EPS. Es un binario C++ fuera de pip, así que el venv
@@ -327,6 +335,11 @@ From: lanot_base_rocky9.sif
     /opt/lanot-tools/venv/bin/python -c "from metadata import Metadata; m=Metadata(); m.enrich_from_filename('metopb_avhrr_band4_bt_20261120_145951_wgs84_geo_1000m.tif'); assert (m.get('product') or '').startswith('Band 4 '), 'product_map sin AVHRR: pin viejo? -> %r' % m.get('product')"
     /opt/lanot-tools/venv/bin/python -c "from geotiff2view import nombre_para_metadatos; from metadata import Metadata; m=Metadata(); m.enrich_from_filename(nombre_para_metadatos('a,b,c', ['a','b','c'], 'rgb_metopc_avhrr_band1_2_3a_vis_20261120_152131_wgs84_geo_1000m')); assert m.get('product')=='RGB 1-2-3a', 'RGB de AVHRR mal rotulado: pin viejo? -> %r' % m.get('product')"
 
+    # SO₂ de OMPS: run_polar2grid_edr.sh lo renderiza desde el 2026-12-14 con el
+    # lector omps_edr, que es de la 3.3, y el rótulo sale de product_map.
+    /opt/lanot-tools/venv/bin/python -c "from metadata import Metadata; m=Metadata(); m.enrich_from_filename('noaa21_omps_s_ColumnamountSO2_TRM_20261214_194951_wgs84_geo_5km.tif'); assert m.get('product')=='SO2 (5-10 km)', 'product_map sin SO2 TRM: pin viejo? -> %r' % m.get('product'); assert m.get('units')=='DU'"
+    $POLAR2GRID_HOME/bin/polar2grid.sh -r omps_edr -w geotiff -h | grep -q -- --filter-so2-by-error-flag
+
     # omps_a_geotiff.py (el GeoTIFF de ozono, hasta pasar el ozono al lector
     # omps_edr que trae esta 3.3; mientras tanto sigue en uso) no viaja en
     # la imagen —run_polar2grid_edr.sh lo monta desde el repositorio—, pero corre
@@ -421,7 +434,12 @@ From: lanot_base_rocky9.sif
     # anterior a d8ccbe3 los deja "Metop-B BAND4" y "RGB" sin que nada falle.
     /opt/lanot-tools/venv/bin/python -c "from metadata import Metadata; m=Metadata(); m.enrich_from_filename('metopb_avhrr_band4_bt_20261120_145951_wgs84_geo_1000m.tif'); assert (m.get('product') or '').startswith('Band 4 '), 'product_map sin AVHRR: pin viejo? -> %r' % m.get('product')"
     /opt/lanot-tools/venv/bin/python -c "from geotiff2view import nombre_para_metadatos; from metadata import Metadata; m=Metadata(); m.enrich_from_filename(nombre_para_metadatos('a,b,c', ['a','b','c'], 'rgb_metopc_avhrr_band1_2_3a_vis_20261120_152131_wgs84_geo_1000m')); assert m.get('product')=='RGB 1-2-3a', 'RGB de AVHRR mal rotulado: pin viejo? -> %r' % m.get('product')"
-    echo "  OK --percentiles, --lat-south, --font-bg, --timestamp-pos, codigos, product_map (AVHRR incluido)"
+
+    # SO₂ de OMPS: run_polar2grid_edr.sh lo renderiza desde el 2026-12-14 con el
+    # lector omps_edr, que es de la 3.3, y el rótulo sale de product_map.
+    /opt/lanot-tools/venv/bin/python -c "from metadata import Metadata; m=Metadata(); m.enrich_from_filename('noaa21_omps_s_ColumnamountSO2_TRM_20261214_194951_wgs84_geo_5km.tif'); assert m.get('product')=='SO2 (5-10 km)', 'product_map sin SO2 TRM: pin viejo? -> %r' % m.get('product'); assert m.get('units')=='DU'"
+    $POLAR2GRID_HOME/bin/polar2grid.sh -r omps_edr -w geotiff -h | grep -q -- --filter-so2-by-error-flag
+    echo "  OK --percentiles, --lat-south, --font-bg, --timestamp-pos, codigos, product_map (AVHRR y SO2 incluidos), lector omps_edr"
 
     # Ver la nota del %post: omps_a_geotiff.py usa el runtime del bundle.
     /opt/polar2grid/libexec/python_runtime/bin/python3 -c "import rasterio.features, netCDF4, yaml"
