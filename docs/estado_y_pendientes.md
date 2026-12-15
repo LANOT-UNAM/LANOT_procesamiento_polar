@@ -1,6 +1,6 @@
 # Estado de la migración y pendientes
 
-**Última actualización: 2026-12-14**
+**Última actualización: 2026-12-15**
 
 **Los doce eslabones corren con datos reales.** La cadena nueva ya cubre lo que hace el
 servidor viejo, RGB incluido, y desde el 2026-08-13 también **OMPS**, que era lo último
@@ -90,7 +90,13 @@ diferencia en las vistas se sepa de dónde viene—:
    `sudo ./scripts/instalar.sh`. `instalar.sh` no comprueba qué imágenes existen: al revés,
    el primer render del cron fallaría por no encontrar la imagen. **Desplegado el 2026-12-14
    hacia las 17:40 (CST)**: el `.sif` de `/opt/containers` es idéntico al compilado y los seis
-   scripts instalados apuntan a él. Falta ver la primera pasada real (racimo de 01–03).
+   scripts instalados apuntan a él. **Primera noche, 2026-12-15, sin novedad**: las tres
+   pasadas de JPSS (01:50, 02:33 y 03:28 CST; la última con ATMOS pospuesto por GFS, que el
+   barrido completó a las 04:52) y las tres de METOP de la noche anterior terminaron con
+   todas sus etapas en ok, y todos los logs de Polar2Grid son de `polar2grid_v_3_3`. El
+   aviso `Multiple product names map to the same identifier in Satpy` de Level 1 (14 por
+   pasada nocturna) no es de la 3.3: la 3.2 lo da igual en la pasada de noche del A/B, y
+   ninguna de las dos en la de día. Falta la primera pasada de día, con ozono y SO₂.
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
    comprobación al `%test`), y vistas de V8TOS con la elección de cuál SO₂ se publica.
 6. Al retirar la receta de 3.2: quitar los dos de #3450 de `aplicar_parches_satpy.py`.
@@ -138,7 +144,8 @@ productos se llaman `s_ColumnamountSO2_{PBL,TRL,TRM,STL}` y necesitan su entrada
   <sif> | grep LANOT_tools`. La segunda quedó bien: `400593b`, `SO2 (5-10 km)` en DU.
 - **Corrección del mismo día**: `so2.cpt` entra en `CPT_CON_NODATA_PROPIO`. Con `-b`, fuera
   del barrido se pintaba con su `B` —azul marino, el color de 0 DU— y no se veía el borde de
-  la pasada; su `N` es negro. Probado sobre `j02_d20261214_t194916`. Falta instalarlo.
+  la pasada; su `N` es negro. Probado sobre `j02_d20261214_t194916`. Instalado ese mismo
+  día (verificado el 2026-12-15 en `/opt/lanot/polares`); no toca la imagen.
 
 ## 2026-12-11: el archivo polar, por día del año y sin tar (sin desplegar)
 

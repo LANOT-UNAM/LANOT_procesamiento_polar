@@ -12,19 +12,20 @@ No hay build, tests ni linter. El "producto" son imágenes `.sif` que se compila
 
 Todo (comentarios, mensajes de log, documentación) está en español. Mantener ese idioma.
 
-## Pendiente abierto (2026-12-14)
+## Pendiente abierto (2026-12-15)
 
 Detalle en `docs/estado_y_pendientes.md`, secciones "2026-12-14", "2026-12-02", "2026-11-27", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-18", "2026-11-16" y "2026-11-14",
 y en `docs/plan_metop.md`.
 
 0. **Polar2Grid 3.3 en operación desde el 2026-12-14** (estado, "2026-12-14"); el A/B contra
-   la 3.2 dio GeoTIFF idénticos píxel por píxel. Falta revisar la primera pasada real. El
+   la 3.2 dio GeoTIFF idénticos píxel por píxel; la primera noche (2026-12-15) salió limpia.
+   Falta la primera pasada de día. El
    `.sif` de la 3.2 se queda unos días en `/opt/containers` por si hay que volver; luego se
    retiran su receta, su fila en `tarballs.tsv` y los dos parches de #3450 de
    `aplicar_parches_satpy.py`.
-1. **SO₂ TRM de OMPS en operación desde el 2026-12-14** (estado, "2026-12-14"). Falta
-   instalar la corrección del fondo (`so2.cpt` en `CPT_CON_NODATA_PROPIO`) y ver la primera
-   pasada real. Después: pasar el ozono a `omps_edr` comparando contra `omps_a_geotiff.py`
+1. **SO₂ TRM de OMPS en operación desde el 2026-12-14** (estado, "2026-12-14"), con la
+   corrección del fondo (`so2.cpt` en `CPT_CON_NODATA_PROPIO`) instalada. Falta ver la
+   primera pasada real, de día. Después: pasar el ozono a `omps_edr` comparando contra `omps_a_geotiff.py`
    (vecino más cercano contra huella) y borrar ese script.
 2. **Avisos de fallos (`vigilar.sh`)**: propuesta en el estado, sección "2026-11-18". Falta
    decidir el canal (tahan no tiene `mail`) y a quién le llega.
