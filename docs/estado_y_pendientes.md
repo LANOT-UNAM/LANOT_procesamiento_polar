@@ -107,7 +107,13 @@ diferencia en las vistas se sepa de dónde viene—:
    `nccopy`, carga ~20 de 64 núcleos), pero también durante las otras dos pasadas, y escribe
    en `/depot` (Lustre), no en `/data` (XFS local). tahan no tiene `sysstat` ni ningún
    registro histórico de carga o E/S, así que no se puede saber qué más corría de 14:16 a
-   15:01 CST. Si se repite, perseguirlo; si no, dejarlo como aislado.
+   15:01 CST. Si se repite, perseguirlo; si no, dejarlo como aislado. **Desde el 2026-12-15
+   a las 19:04 CST sí hay registro**: `sysstat` (`sar`, cada 2 min por el drop-in
+   `/etc/systemd/system/sysstat-collect.timer.d/cada-2-min.conf`, 28 días en `/var/log/sa`) y
+   `atop` (cada 120 s, 14 días en `/var/log/atop`; en Rocky se configura en
+   `/etc/sysconfig/atop`, no en `/etc/default/atop`). Para reconstruir una tarde:
+   `sar -u -d -s 14:00:00 -e 15:10:00 -f /var/log/sa/saDD` y
+   `atop -r /var/log/atop/atop_AAAAMMDD -b 14:15`.
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
    comprobación al `%test`), y vistas de V8TOS con la elección de cuál SO₂ se publica.
 6. Al retirar la receta de 3.2: quitar los dos de #3450 de `aplicar_parches_satpy.py`.
