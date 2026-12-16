@@ -117,6 +117,11 @@ DIRS_775=(
     /data/output/jpss/state/polar2grid_l1
     /data/tmp
     /datawork/input/polar/raw
+    # El registro de la cadena (scripts/registro.sh): las tablas de las que salen
+    # las estadísticas. En /data, no en / ni en /tmp, y fuera de lo que puede
+    # borrar limpiar.sh.
+    /data/registro
+    /data/registro/polares
     /var/log/lanot/polares/rt-stps
     /var/log/lanot/polares/cspp-sdr
     /var/log/lanot/polares/cspp-edr

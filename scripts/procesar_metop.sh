@@ -62,11 +62,74 @@ BASE="$(basename "$CRUDO")"
 marca() { date '+%Y-%m-%d %H:%M:%S'; }
 inicio=$(date +%s)
 
+# ------------------------------------------------------------------ registro
+# Lo mismo que procesar_pasada.sh (estado, "2026-12-15"): una línea por etapa y
+# una por corrida en /data/registro/polares. La clave de la pasada es el nombre
+# del crudo, que es lo que identifica a una de METOP en toda la rama.
+source "$SCRIPT_DIR/registro.sh"
+LOG_CORRIDA="$(readlink -f /proc/$$/fd/1 2>/dev/null || echo -)"
+REG_ETAPA=(); REG_ESTADO=(); REG_CODIGO=(); REG_INI=(); REG_FIN=()
+
+# etapa <nombre> <orden...>: corre la orden, toma el tiempo y anota el
+# desenlace. Devuelve el código de la orden.
+etapa() {
+    local nombre="$1"; shift
+    local ini fin c=0
+    ini=$(date +%s)
+    "$@" || c=$?
+    fin=$(date +%s)
+    anotar "$nombre" "$c" "$ini" "$fin"
+    return "$c"
+}
+anotar() {   # nombre código [ini fin]; código "-" = no corrió
+    local estado
+    case "$2" in
+        -)  estado=sin_datos ;;
+        0)  estado=ok ;;
+        75) estado=pospuesto ;;
+        *)  estado=fallo ;;
+    esac
+    REG_ETAPA+=("$1"); REG_ESTADO+=("$estado"); REG_CODIGO+=("$2")
+    REG_INI+=("${3:-0}"); REG_FIN+=("${4:-0}")
+}
+
+registrar_corrida() {
+    local i dur sat="METOP" ini_obs=- fin_c ok=0 fa=0 po=0 sd=0 resultado
+    fin_c=$(date +%s)
+    # El satélite y la hora de la observación, del nombre del AVHRR
+    # (hrpt_M03_20261215_1643_42062.l1b), si el Level 1 lo dejó
+    if [[ "${HRPT:-}" =~ hrpt_(M0[13])_([0-9]{8})_([0-9]{4}) ]]; then
+        sat="$(registro_satelite "${BASH_REMATCH[1]}")"
+        ini_obs="$(registro_fecha_compacta "${BASH_REMATCH[2]}${BASH_REMATCH[3]}00")"
+    fi
+    for i in "${!REG_ETAPA[@]}"; do
+        case "${REG_ESTADO[$i]}" in
+            ok) ok=$((ok + 1)) ;; fallo) fa=$((fa + 1)) ;;
+            pospuesto) po=$((po + 1)) ;; sin_datos) sd=$((sd + 1)) ;;
+        esac
+        dur=-
+        [ "${REG_INI[$i]}" -gt 0 ] && dur=$(( REG_FIN[i] - REG_INI[i] ))
+        registrar etapas metop "$BASE" "$sat" "${REG_ETAPA[$i]}" "${REG_ESTADO[$i]}" \
+                  "${REG_CODIGO[$i]}" "$(registro_fecha "${REG_INI[$i]}")" \
+                  "$(registro_fecha "${REG_FIN[$i]}")" "$dur" - "$LOG_CORRIDA"
+    done
+    if   [ "$fa" -eq 0 ] && [ "$po" -eq 0 ]; then resultado=completa
+    elif [ "$fa" -eq 0 ];                     then resultado=pospuesta
+    elif [ "$ok" -gt 0 ];                     then resultado=parcial
+    else                                           resultado=fallida
+    fi
+    registrar pasadas metop "$BASE" "$sat" "$BASE" "$ini_obs" - \
+              "$(registro_fecha "$(stat -c %Y "$CRUDO" 2>/dev/null)")" \
+              "$(registro_fecha "$inicio")" "$(registro_fecha "$fin_c")" "$((fin_c - inicio))" \
+              "${#REG_ETAPA[@]}" "$ok" "$fa" "$po" "$sd" 0 "$resultado" "$LOG_CORRIDA"
+}
+trap registrar_corrida EXIT
+
 echo "[$(marca)] === procesar_metop.sh: $BASE ==="
 
 # --- 1. Level 1 ---------------------------------------------------------------
 CODIGO_L1=0
-"$RUN_L1" "$CRUDO" || CODIGO_L1=$?
+etapa l1 "$RUN_L1" "$CRUDO" || CODIGO_L1=$?
 
 MARKER="$STATE_L1/$BASE.done"
 MANIFIESTO="$STATE_L1/$BASE.l1"
@@ -84,15 +147,16 @@ ESTADO_AVHRR="no corrió"
 if [ -z "$HRPT" ]; then
     echo "[$(marca)] ⚠ el manifiesto $MANIFIESTO no trae un hrpt: no hay AVHRR que renderizar"
     ESTADO_AVHRR="sin hrpt en el manifiesto"
+    anotar avhrr -
 else
     c=0
-    "$RUN_AVHRR" "$DIR_L1/$HRPT" || c=$?
+    etapa avhrr "$RUN_AVHRR" "$DIR_L1/$HRPT" || c=$?
     if [ "$c" -eq 0 ]; then ESTADO_AVHRR="ok"; else ESTADO_AVHRR="FALLÓ (código $c)"; fi
 fi
 
 # --- 3. Sondeos ----------------------------------------------------------------
 c=0
-"$RUN_HEAP" "$BASE" || c=$?
+etapa heap "$RUN_HEAP" "$BASE" || c=$?
 case $c in
     0)  ESTADO_HEAP="ok" ;;
     75) ESTADO_HEAP="pospuesto (candado de HEAP tomado)" ;;
@@ -103,22 +167,23 @@ esac
 # faltaba (pasadas de antes del 2026-11-27).
 if [ "$c" -eq 0 ]; then
     c=0
-    "$RUN_P2G_HEAP" "$BASE" || c=$?
+    etapa p2g_heap "$RUN_P2G_HEAP" "$BASE" || c=$?
     [ "$c" -eq 0 ] || ESTADO_HEAP="ok, render FALLÓ (código $c)"
 fi
 
 # --- 4. MiRS --------------------------------------------------------------------
 c=0
-"$RUN_MIRS" "$BASE" || c=$?
+etapa mirs "$RUN_MIRS" "$BASE" || c=$?
 if [ "$c" -ne 0 ]; then
     ESTADO_MIRS="FALLÓ (código $c)"
 else
     IMG="$(sed -n 's/^img: *//p' "$STATE_MIRS/$BASE.done" 2>/dev/null | head -1)"
     if [ -z "$IMG" ] || [ ! -f "$DIR_MIRS/$IMG" ]; then
         ESTADO_MIRS="ok, pero sin IMG en su marcador: no se renderizó"
+        anotar p2g_mirs -
     else
         c=0
-        "$RUN_P2G_MIRS" "$DIR_MIRS/$IMG" || c=$?
+        etapa p2g_mirs "$RUN_P2G_MIRS" "$DIR_MIRS/$IMG" || c=$?
         if [ "$c" -eq 0 ]; then ESTADO_MIRS="ok"; else ESTADO_MIRS="ok, render FALLÓ (código $c)"; fi
     fi
 fi

@@ -56,12 +56,40 @@ volúmenes aparte; el journal es volátil (no hay `/var/log/journal`). Lo que cr
   logs de diciembre (`paper/plan.md`). Antes, el registro de abajo.
 - `atop` (14 días) y `sar` (28) ya tienen tope (sección "2026-12-14", punto 4).
 
-**Registro de la cadena en `/data/registro/polares/`** (decidido hoy): tablas TSV mensuales
-—pasadas, etapas, recepción y publicación— escritas por los propios scripts en el momento,
-como los agregados de los logs de Apache de GOES (`LANOT_procesamiento_goes/logs_web/`), y
-un script que las rellena hacia atrás desde los RESUMEN de `cadena/`. Con eso las
-estadísticas dejan de depender de los logs, y los logs se pueden podar. Va en `/data` y no en
-`/` ni en `/tmp`, y fuera del alcance de `limpiar.sh` (`ruta_permitida()`).
+**Registro de la cadena en `/data/registro/polares/`** (decidido hoy): tablas TSV que
+escriben los propios scripts en el momento, con lo que ya tienen en memoria, como los
+agregados de los logs de Apache de GOES (`LANOT_procesamiento_goes/logs_web/`) pero sin
+pasar por el log. Con eso las estadísticas dejan de depender del texto de los logs, y los
+logs se pueden podar (ya se archivan en `/depot` cada día, serie `logs`). Va en `/data` y no
+en `/` ni en `/tmp`, y fuera del alcance de `limpiar.sh` (`ruta_permitida()`).
+
+- **Hecho, sin desplegar**: `scripts/registro.sh` (la biblioteca: `registrar <tabla>
+  <campos…>`, con candado, que nunca tumba a quien la llama) y tres tablas, un archivo por
+  tabla y por día UTC (`<tabla>_AAAAMMDD.tsv`):
+  - `recepcion` (`recibe.sh`): cada crudo, con cadena, satélite, rama y a dónde se mandó
+    —también los que no son de esta cadena o no tienen fila en `cadenas.tsv`—.
+  - `pasadas` (`procesar_pasada.sh`, `procesar_metop.sh`): cada corrida, con la ventana
+    de observación, la llegada del crudo, inicio, fin, conteo por desenlace y resultado
+    (`completa`, `pospuesta`, `parcial`, `fallida`, `abortada`). Una pasada que el barrido
+    retoma sale otra vez: es otra corrida; para contar pasadas, agrupar por clave.
+  - `etapas` (los mismos dos): cada etapa con estado, código, inicio, fin, duración medida
+    —antes solo existía la del marcador, y solo si salía ok— y productos. Los SDR, por
+    sensor (`sdr_viirs`, `sdr_omps_nm`…).
+  `procesar_pasada.sh` registra desde el trap de salida, así que también queda la corrida
+  que aborta a medias (RT-STPS sin RDR), con lo que alcanzó a correr; en dry-run no registra.
+  Por día y no por mes por el archivo: `archivar.sh` guarda cada archivo una vez, al cerrar su
+  día, y nunca lo reescribe (serie `registro`, modo `suelto`; probado con un `/depot`
+  simulado). Probado con una cadena simulada (etapas falsas con 0, 1 y 75) en las dos ramas.
+- **Para desplegar**, en este orden: `sudo ./scripts/preparar_servidor.sh --solo 1` (crea
+  `/data/registro/polares` con dueño `lanotadm`; sin él, `registrar` avisa y no escribe) y
+  `sudo ./scripts/instalar.sh`. Verificar con la primera pasada: deben aparecer
+  `pasadas_…`, `etapas_…` y `recepcion_…` del día.
+- **Falta**: la tabla de publicación (`publicar_kawak.sh`, para la latencia hasta la
+  publicación por producto); un script que rellene las tablas hacia atrás desde los
+  RESUMEN de los logs de `cadena/` (desde agosto; sirve también para la extracción de
+  diciembre del artículo), y con él verificado, podar los logs locales (logrotate o
+  `limpiar.sh`); y el `reporta_*.py` del análisis. Los bytes producidos no están en
+  ninguna tabla: los marcadores no los traen.
 
 ## 2026-12-14: Polar2Grid 3.3 (receta escrita, sin compilar)
 

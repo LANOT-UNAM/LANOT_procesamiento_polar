@@ -86,6 +86,8 @@ RAW=""
 RES_ETAPA=()
 RES_CODIGO=()
 RES_MARCADOR=()
+RES_INI=()      # epoch de inicio y fin de cada etapa, para el registro
+RES_FIN=()
 
 # Etapas que no se lanzan porque su instrumento no dejó datos para esta pasada
 # (OMPS de noche, por ejemplo), con el motivo. No son fallos.
@@ -133,6 +135,11 @@ titulo() {
 # mismo satélite el mismo día y no distingue "no hay OMPS" de "no encontré la
 # pasada".
 source "$SCRIPT_DIR/pasadas.sh"
+
+# El registro de la cadena (estado, "2026-12-15"): una línea por corrida en la
+# tabla de pasadas y una por etapa en la de etapas, en /data/registro/polares.
+# Las estadísticas salen de ahí y no de leer este log.
+source "$SCRIPT_DIR/registro.sh"
 
 # Igual que detectar_sensor de run_sdr.sh:145-149. Está duplicado a propósito:
 # la alternativa es llamar a run_sdr.sh y no poder distinguir "esto no es un RDR
@@ -183,7 +190,11 @@ correr_tarea() {
             echo "    [dry-run] marcador: $marcador"
             exit 0
         fi
-        "$script" "${args[@]}"
+        date +%s > "$salida.ini"
+        local codigo=0
+        "$script" "${args[@]}" || codigo=$?
+        date +%s > "$salida.fin"
+        exit "$codigo"
     } > "$salida" 2>&1
 }
 
@@ -247,6 +258,8 @@ cosechar_tanda() {
 
         RES_ETAPA+=("$etiqueta")
         RES_CODIGO+=("$codigo")
+        RES_INI+=("$(cat "$salida.ini" 2>/dev/null || echo 0)")
+        RES_FIN+=("$(cat "$salida.fin" 2>/dev/null || echo 0)")
 
         marcador="$(marcador_de "$etiqueta")"
         sello_ahora=0
@@ -306,6 +319,97 @@ resumen_de_marcador() {
 duracion_de_marcador() {
     [ -f "$1" ] || return 0
     grep -m1 '^duracion:' "$1" 2>/dev/null | sed 's/^duracion: *//'
+}
+
+# clasificar_etapa <i>: el desenlace de la etapa i de RES_*, para el resumen y
+# para el registro. Fija ESTADO_ETAPA (la palabra del registro: ok, fallo,
+# pospuesto, sin_datos, ya_estaba, dry-run), TEXTO_ETAPA (la del resumen),
+# DUR_ETAPA y PROD_ETAPA.
+clasificar_etapa() {
+    local i="$1"
+    local etapa="${RES_ETAPA[$i]}" codigo="${RES_CODIGO[$i]}" marcador="${RES_MARCADOR[$i]}"
+    DUR_ETAPA=""; PROD_ETAPA=""
+
+    # Sin tilde a propósito: printf %-9s cuenta bytes, y una tilde descuadra la
+    # columna. Como sustantivo, "fallo" es lo correcto aquí de todos modos.
+    if [ "$codigo" -eq "$CODIGO_POSPUESTO" ]; then
+        # 75 de una etapa: hoy no se puede (ATMOS sin su GFS). No es un fallo.
+        ESTADO_ETAPA="pospuesto"; TEXTO_ETAPA="pospuesto"; PROD_ETAPA="el barrido la retoma"
+    elif [ "$codigo" -ne 0 ]; then
+        ESTADO_ETAPA="fallo"; TEXTO_ETAPA="fallo"; PROD_ETAPA="código $codigo"
+    elif [ "$marcador" = "sin-datos" ]; then
+        ESTADO_ETAPA="sin_datos"; TEXTO_ETAPA="sin datos"; PROD_ETAPA="${SIN_DATOS[$etapa]}"
+    elif [ "$marcador" = "dry-run" ]; then
+        ESTADO_ETAPA="dry-run"; TEXTO_ETAPA="dry-run"
+    elif [ "$marcador" = "sin-cambio" ]; then
+        # Terminó en 0 pero no tocó su marcador: no había nada que hacer.
+        ESTADO_ETAPA="ya_estaba"; TEXTO_ETAPA="ya estaba"
+    else
+        ESTADO_ETAPA="ok"; TEXTO_ETAPA="ok"
+        DUR_ETAPA="$(duracion_de_marcador "$marcador")"
+        PROD_ETAPA="$(resumen_de_marcador "$marcador")"
+    fi
+}
+
+# registrar_corrida: la corrida al registro, una sola vez. Va en el trap de
+# salida para que quede también la que aborta a medias —RT-STPS sin RDR, SDR de
+# VIIRS sin GMTCO—, con las etapas que alcanzaron a correr y resultado
+# "abortada". En dry-run no se registra nada.
+CORRIDA_REGISTRADA=0
+registrar_corrida() {
+    [ "$CORRIDA_REGISTRADA" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] || return 0
+    CORRIDA_REGISTRADA=1
+
+    local i etapa ini fin dur sat entrada llegada resultado
+    local n=0 ok=0 fa=0 po=0 sd=0 ye=0
+    local fin_corrida; fin_corrida=$(date +%s)
+    sat="$(registro_satelite "${SAT:-}")"
+
+    for i in "${!RES_ETAPA[@]}"; do
+        clasificar_etapa "$i"
+        n=$((n + 1))
+        case "$ESTADO_ETAPA" in
+            ok)        ok=$((ok + 1)) ;;
+            fallo)     fa=$((fa + 1)) ;;
+            pospuesto) po=$((po + 1)) ;;
+            sin_datos) sd=$((sd + 1)) ;;
+            ya_estaba) ye=$((ye + 1)) ;;
+        esac
+        # Los SDR, por sensor y no por el nombre del RDR, que no se agrupa
+        etapa="${RES_ETAPA[$i]}"
+        case "$etapa" in
+            sdr_*) etapa="sdr_$(clave_sensor "${etapa#sdr_}" || echo "${etapa#sdr_}")" ;;
+        esac
+        ini="${RES_INI[$i]:-0}"; fin="${RES_FIN[$i]:-0}"
+        dur=-
+        [ "$ini" -gt 0 ] && [ "$fin" -ge "$ini" ] && dur=$((fin - ini))
+        registrar etapas jpss "${CLAVE:--}" "$sat" "$etapa" "$ESTADO_ETAPA" \
+                  "${RES_CODIGO[$i]}" "$(registro_fecha "$ini")" "$(registro_fecha "$fin")" \
+                  "$dur" "${PROD_ETAPA:--}" "$LOG"
+    done
+
+    if [ "${LLEGO_AL_RESUMEN:-0}" -eq 0 ]; then
+        resultado=abortada
+    elif [ "$fa" -eq 0 ] && [ "$po" -eq 0 ]; then
+        resultado=completa
+    elif [ "$fa" -eq 0 ]; then
+        resultado=pospuesta
+    elif [ "$ok" -gt 0 ] || [ "$ye" -gt 0 ]; then
+        resultado=parcial
+    else
+        resultado=fallida
+    fi
+
+    if [ -n "$RAW" ]; then
+        entrada="$(basename "$RAW")"
+        llegada="$(registro_fecha "$(stat -c %Y "$RAW" 2>/dev/null)")"
+    else
+        entrada="--clave $CLAVE_PEDIDA"; llegada=-
+    fi
+    registrar pasadas jpss "${CLAVE:--}" "$sat" "$entrada" \
+              "$(registro_fecha_compacta "${VENTANA_INI:-}")" "$(registro_fecha_compacta "${VENTANA_FIN:-}")" \
+              "$llegada" "$(registro_fecha "$INICIO")" "$(registro_fecha "$fin_corrida")" \
+              "$((fin_corrida - INICIO))" "$n" "$ok" "$fa" "$po" "$sd" "$ye" "$resultado" "$LOG"
 }
 
 # ==============================================================================
@@ -410,7 +514,7 @@ fi
 INICIO=$(date +%s)
 SELLO=$(date '+%Y%m%d_%H%M%S')
 TRABAJO="$(mktemp -d "${TMPDIR:-/tmp}/cadena_${SELLO}_XXXX")"
-trap 'rm -rf "$TRABAJO"' EXIT
+trap 'registrar_corrida; rm -rf "$TRABAJO"' EXIT
 
 mkdir -p "$CADENA_LOG_BASE" 2>/dev/null || true
 ETIQUETA_LOG="${CLAVE_PEDIDA:-$(basename "${RAW:-sin_raw}")}"
@@ -646,6 +750,7 @@ ejecutar_nivel "Nivel 4 — renderizado de Level 2" "$TAREA_P2G_EDR"
 
 FIN=$(date +%s)
 TOTAL=$((FIN - INICIO))
+LLEGO_AL_RESUMEN=1
 
 titulo "RESUMEN | pasada $CLAVE | $((TOTAL / 60))m $((TOTAL % 60))s"
 
@@ -655,34 +760,12 @@ printf '  %-22s %-9s %-10s %s\n' "----------------------" "---------" "---------
 fallos=0
 pospuestas=0
 for i in "${!RES_ETAPA[@]}"; do
-    etapa="${RES_ETAPA[$i]}"
-    codigo="${RES_CODIGO[$i]}"
-    marcador="${RES_MARCADOR[$i]}"
-
-    # Sin tilde a propósito: printf %-9s cuenta bytes, y una tilde descuadra la
-    # columna. Como sustantivo, "fallo" es lo correcto aquí de todos modos.
-    if [ "$codigo" -eq "$CODIGO_POSPUESTO" ]; then
-        # 75 de una etapa: hoy no se puede (ATMOS sin su GFS). No es un fallo.
-        estado="pospuesto"; dur=""; prod="el barrido la retoma"
-        pospuestas=$((pospuestas + 1))
-    elif [ "$codigo" -ne 0 ]; then
-        estado="fallo"
-        fallos=$((fallos + 1))
-        dur=""
-        prod="código $codigo"
-    elif [ "$marcador" = "sin-datos" ]; then
-        estado="sin datos"; dur=""; prod="${SIN_DATOS[$etapa]}"
-    elif [ "$marcador" = "dry-run" ]; then
-        estado="dry-run"; dur=""; prod=""
-    elif [ "$marcador" = "sin-cambio" ]; then
-        # Terminó en 0 pero no tocó su marcador: no había nada que hacer.
-        estado="ya estaba"; dur=""; prod=""
-    else
-        estado="ok"
-        dur="$(duracion_de_marcador "$marcador")"
-        prod="$(resumen_de_marcador "$marcador")"
-    fi
-    printf '  %-22s %-9s %-10s %s\n' "$etapa" "$estado" "${dur:--}" "${prod:--}"
+    clasificar_etapa "$i"
+    case "$ESTADO_ETAPA" in
+        fallo)     fallos=$((fallos + 1)) ;;
+        pospuesto) pospuestas=$((pospuestas + 1)) ;;
+    esac
+    printf '  %-22s %-9s %-10s %s\n' "${RES_ETAPA[$i]}" "$TEXTO_ETAPA" "${DUR_ETAPA:--}" "${PROD_ETAPA:--}"
 done
 
 echo ""

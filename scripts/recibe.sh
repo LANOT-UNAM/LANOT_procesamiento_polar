@@ -54,6 +54,21 @@ SCRIPT_METOP="${SCRIPT_METOP:-$SCRIPT_DIR/procesar_metop.sh}"
 INPUT_DIR="${RTSTPS_INPUT_DIR:-/datawork/input/polar/raw}"
 
 source "$SCRIPT_DIR/cadenas.sh"
+# Una línea por crudo en la tabla de recepción (estado, "2026-12-15"): así se
+# cuentan también los que nunca llegaron a ser pasada.
+source "$SCRIPT_DIR/registro.sh"
+
+# registrar_recepcion <destino>, con lo que se sepa del crudo hasta ese momento
+registrar_recepcion() {
+    local bytes="-" mtime="-" cadena="-"
+    if [ -f "$RAW_FILE" ]; then
+        bytes="$(stat -c %s "$RAW_FILE" 2>/dev/null || echo -)"
+        mtime="$(registro_fecha "$(stat -c %Y "$RAW_FILE" 2>/dev/null)")"
+    fi
+    [[ "$(basename "$RAW_FILE")" =~ ^chain([0-9]+)- ]] && cadena="${BASH_REMATCH[1]}"
+    registrar recepcion "$(basename "$RAW_FILE")" "$bytes" "$mtime" "$cadena" \
+              "${SATELITE:--}" "${RAMA:--}" "$1"
+}
 
 # ============================================================================
 # VALIDACIÓN DE ENTRADA
@@ -80,6 +95,7 @@ marca() { date -u '+%Y-%m-%d %H:%M:%S UTC'; }
 # Verificar que el archivo existe
 if [ ! -f "$RAW_FILE" ]; then
     echo "[$(marca)] ERROR: Archivo no encontrado: $RAW_FILE" | tee -a "$LOG_FILE" >&2
+    registrar_recepcion "no encontrado"
     exit 1
 fi
 
@@ -93,6 +109,12 @@ echo "[$(marca)] RECIBIDO: $FILENAME" >> "$LOG_FILE"
 CODIGO_CADENA=0
 SAT_INFO="$(consultar_cadena "$RAW_FILE" 2>>"$LOG_FILE")" || CODIGO_CADENA=$?
 SATELITE="${SAT_INFO% *}"
+case "$CODIGO_CADENA" in
+    0) RAMA=jpss ;;
+    4) RAMA=metop ;;
+    1) RAMA=- ;;
+    *) RAMA=?; SATELITE=? ;;
+esac
 
 case "$CODIGO_CADENA" in
     0)
@@ -105,6 +127,7 @@ case "$CODIGO_CADENA" in
         nohup "$SCRIPT_MODERNO" "$RAW_FILE" < /dev/null >> "$LOG_FILE" 2>&1 &
 
         echo "[$(marca)] Proceso lanzado: PID=$!" >> "$LOG_FILE"
+        registrar_recepcion procesar_pasada.sh
         ;;
     4)
         # procesar_metop.sh no escribe un log de cadena como procesar_pasada.sh:
@@ -115,18 +138,22 @@ case "$CODIGO_CADENA" in
         nohup "$SCRIPT_METOP" "$RAW_FILE" < /dev/null >> "$LOG_METOP" 2>&1 &
 
         echo "[$(marca)] Proceso lanzado: PID=$!" >> "$LOG_FILE"
+        registrar_recepcion procesar_metop.sh
         ;;
     1)
         echo "[$(marca)] SATÉLITE: $SATELITE -> no es de esta cadena; nada que hacer" >> "$LOG_FILE"
+        registrar_recepcion "no es de esta cadena"
         ;;
     2)
         # Sale en 0: el crudo no es un error de quien llama. Pero que se vea,
         # porque lo más probable es que TeraScan haya reasignado cadenas.
         echo "[$(marca)] AVISO: $FILENAME no está en $CADENAS_TSV; no se procesa." \
              "¿Cambiaron las cadenas de TeraScan? Comparar con lspass." | tee -a "$LOG_FILE" >&2
+        registrar_recepcion "sin fila en cadenas.tsv"
         ;;
     *)
         echo "[$(marca)] ERROR: no se pudo consultar $CADENAS_TSV" | tee -a "$LOG_FILE" >&2
+        registrar_recepcion "error al consultar cadenas.tsv"
         exit 1
         ;;
 esac
