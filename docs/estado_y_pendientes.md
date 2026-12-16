@@ -23,6 +23,46 @@ que describen la primera fase de la migración y ya no reflejan cómo corre la c
 
 ---
 
+## 2026-12-15: tahan, el disco raíz y los volcados de `IngMsd.exe`
+
+Al buscar por qué el Level 1 de una pasada tardó 44 min (sección "2026-12-14", punto 4) se
+revisó qué puede llenar `/` en tahan: 100 GB, 31 usados. `/home`, `/opt` y `/data` son
+volúmenes aparte; el journal es volátil (no hay `/var/log/journal`). Lo que crece ahí:
+
+- **Compilar contenedores.** `sudo apptainer build` arma la imagen en `/tmp` y guarda su
+  caché en `/root/.apptainer`, los dos en `/`; con el bundle de Polar2Grid son decenas de
+  GB mientras dura, y una compilación fallida los deja. Desde hoy `construir.sh` los manda a
+  `/data/tmp/apptainer/{tmp,cache}` (`APPTAINER_TMPDIR`, `APPTAINER_CACHEDIR`; se pasan
+  en la línea de `sudo`, que borra el entorno).
+- **Volcados de memoria, 3,4 GB en `/var/lib/systemd/coredump`.** 1609 son de
+  `IngMsd.exe`, 15 a 23 por pasada, unos 115 al día, todos los días desde al menos el 1 de
+  diciembre (se borran a las 2 semanas, no se ve más atrás); además 9 de `o3prov8.exe` y 5 de
+  `ProSdrOmpsTcEar`. Es **SIGFPE** (`sudo coredumpctl info`). `IngMsd.exe` es el ingest
+  del ADL: mete ancillary y LUTs en la base interna antes de calibrar, y lo llama
+  `ancillary_and_luts.py` en dos sitios (ingest de ancillary y actualización de LUTs). El
+  driver lo corre con `execute_binary_captured_io`, que no lanza excepción si el código no
+  es 0, y con `log_execution=False`: por eso nuestros logs de SDR no lo mencionan y la
+  pasada sale ok. No parece afectar —ATMOS, LSR y los demás exigen `M = N` y salen
+  completos—, pero **no está probado**: puede que todo ingest truene y que CSPP siga con lo
+  que ya estaba en la base. Bug de CSPP SDR 4.1.1, no de cómo lo montamos. Pendiente: un tope
+  de 1 GB (`/etc/systemd/coredump.conf.d/tope.conf`, `[Coredump] MaxUse=1G`; sin aplicar al
+  anotarlo) y, si hay tiempo, correr `IngMsd.exe` a mano sobre un trabajo conservado o
+  reportarlo al foro de CSPP.
+- **Logs de la cadena, 3,2 GB en `/var/log/lanot`, sin rotación.** No hay logrotate para
+  ellos (CLAUDE.md decía que los borraba a los 30 días; era falso, corregido): hay 14 745 de
+  más de 30 días, desde mayo. Crecen ~30 MB al día. Hay además 68 `.h5` (0,4 GB) en
+  `cspp-edr/heap_20260829_175832_j01_d20260829_b45492_cspp`, de la depuración de HEAP de
+  agosto: se pueden borrar. **No se podan todavía**: las métricas del artículo salen de los
+  logs de diciembre (`paper/plan.md`). Antes, el registro de abajo.
+- `atop` (14 días) y `sar` (28) ya tienen tope (sección "2026-12-14", punto 4).
+
+**Registro de la cadena en `/data/registro/polares/`** (decidido hoy): tablas TSV mensuales
+—pasadas, etapas, recepción y publicación— escritas por los propios scripts en el momento,
+como los agregados de los logs de Apache de GOES (`LANOT_procesamiento_goes/logs_web/`), y
+un script que las rellena hacia atrás desde los RESUMEN de `cadena/`. Con eso las
+estadísticas dejan de depender de los logs, y los logs se pueden podar. Va en `/data` y no en
+`/` ni en `/tmp`, y fuera del alcance de `limpiar.sh` (`ruta_permitida()`).
+
 ## 2026-12-14: Polar2Grid 3.3 (receta escrita, sin compilar)
 
 Salió el **bundle** 3.3 (`CSPP_POLAR2GRID_V3.3.tar.gz`, del 2026-12-08; en tahan, en

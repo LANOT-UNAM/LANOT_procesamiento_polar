@@ -21,6 +21,10 @@
 #   TARBALLS  Directorio con los .tar.gz y donde quedan los .sif
 #             (def. /opt/contenedores)
 #   DESTINO   Dónde instalar el .sif ya compilado (def. no se instala)
+#   APPTAINER_TRABAJO  Temporales y caché de apptainer build
+#             (def. /data/tmp/apptainer). Por omisión irían a /tmp y a
+#             /root/.apptainer, los dos en /, que es chico: con el bundle de
+#             Polar2Grid son decenas de GB mientras dura la compilación.
 #
 # ==============================================================================
 
@@ -29,6 +33,15 @@ set -euo pipefail
 RECETAS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARBALLS="${TARBALLS:-/opt/contenedores}"
 DESTINO="${DESTINO:-}"
+APPTAINER_TRABAJO="${APPTAINER_TRABAJO:-/data/tmp/apptainer}"
+
+# sudo borra el entorno, así que las dos variables van en su línea de órdenes
+construir_sif() {   # destino.sif receta.def
+    mkdir -p "$APPTAINER_TRABAJO/tmp" "$APPTAINER_TRABAJO/cache"
+    sudo APPTAINER_TMPDIR="$APPTAINER_TRABAJO/tmp" \
+         APPTAINER_CACHEDIR="$APPTAINER_TRABAJO/cache" \
+         apptainer build "$1" "$2"
+}
 
 serie_de() {
     grep -q "lanot_base_rocky8" "$RECETAS_DIR/$1.def" && echo 8 || echo 9
@@ -44,7 +57,7 @@ compilar_base() {
     fi
 
     echo ">>> Compilando base rocky$serie..."
-    ( cd "$TARBALLS" && sudo apptainer build "lanot_base_rocky${serie}.sif" \
+    ( cd "$TARBALLS" && construir_sif "lanot_base_rocky${serie}.sif" \
                              "$RECETAS_DIR/lanot_base_rocky${serie}.def" )
 }
 
@@ -69,7 +82,7 @@ compilar() {
     fi
 
     echo ">>> Compilando $receta..."
-    ( cd "$TARBALLS" && sudo apptainer build "$receta.sif" "$def" )
+    ( cd "$TARBALLS" && construir_sif "$receta.sif" "$def" )
 
     echo ">>> Verificando..."
     apptainer test "$TARBALLS/$receta.sif"
@@ -113,7 +126,7 @@ case "${1:-}" in
         done
         ;;
     -h|--help)
-        sed -n '2,26p' "${BASH_SOURCE[0]}"
+        awk 'NR > 1 && !/^#/ {exit} NR > 1' "${BASH_SOURCE[0]}"
         ;;
     *)
         compilar "${1%.def}"
