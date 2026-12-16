@@ -58,10 +58,11 @@
 # Logs de cada corrida (2026-12-15). Ya se archivan en /depot (serie logs de
 # archivo.tsv) y las estadísticas salen del registro (/data/registro/polares),
 # así que aquí sobran pasado un margen: archivar.sh los toma a los 2-10 días.
-# COMENTADA hasta que archivar.sh --solo logs --desde 2026-05-08 haya subido los
-# de cspp-edr/ y polar2grid/, que hasta esa fecha no entraban al archivo:
-# activarla antes se llevaría los de mayo a septiembre sin copia.
-#/var/log/lanot/polares	90	logs
+# Activa desde el 2026-12-15, después de subir con archivar.sh --solo logs
+# --desde 2026-01-14 los que no entraban al archivo (los de cspp-edr/ y
+# polar2grid/, y pruebas de enero a mayo): comprobado contra los .idx que todo lo
+# que esta fila borraría estaba en /depot.
+/var/log/lanot/polares	90	logs
 
 # METOP (run_metop_l1.sh, run_polar2grid_avhrr.sh y run_heap_metop.sh), acordado
 # el 2026-11-18; level2 (sondeos, ~650 MB por pasada) con los días de JPSS.

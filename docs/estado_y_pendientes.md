@@ -133,11 +133,13 @@ Probado: el filtro con `archivar.sh` sobre un árbol simulado (entra lo que debe
 va a una parte `.2`), el modo `logs` de `limpiar.sh` sobre otro (y que rechaza combinar
 `/var/log` con otro modo), y la configuración con `logrotate -d` en tahan (toma los seis).
 
-**Para desplegar**, en tahan: `git pull`, `sudo ./scripts/instalar.sh`, `sudo
-./scripts/preparar_servidor.sh --solo 1` (instala el logrotate); como `lanotadm`,
-`archivar.sh --solo logs --desde 2026-05-08`; comprobar que los de `cspp-edr/` y
-`polar2grid/` quedaron en los `.idx`, descomentar la fila de `retencion.tsv`, commit,
-reinstalar y `limpiar.sh --verificar`.
+**Desplegado el 2026-12-15**: logrotate instalado y `archivar.sh --solo logs --desde
+2026-05-08` corrido (17 427 logs de `cspp-edr/` y 1679 de `polar2grid/` en los `.idx`).
+Al cruzar contra los `.idx` lo que borraría `limpiar.sh` (683 de más de 90 días), faltaban
+73: pruebas de `rt-stps/` y `cspp-sdr/` del 14 de enero al 7 de mayo, de antes de ese
+`--desde`. `archivar.sh --verificar --solo logs --desde 2026-01-14` los toma, exactos.
+**Fila de `retencion.tsv` activada** (commit aparte): desplegar solo **después** de
+correr ese archivar desde enero.
 
 ## 2026-12-14: Polar2Grid 3.3 (receta escrita, sin compilar)
 
