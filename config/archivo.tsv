@@ -18,7 +18,15 @@
 #     se restaura el SDR (lo destapó el diseño de la prueba de restauración,
 #     2026-11-21).
 #   - Las vistas, que es lo que se publicó.
-#   - Los logs de cada corrida, y el registro de la cadena (scripts/registro.sh),
+#   - Los logs de cada corrida —todo .log y .txt (los NUCAPS-*.txt de HEAP) de
+#     /var/log/lanot/polares—, salvo los que crecen sin fin (barrido.log,
+#     publicar_kawak.log…: un nombre sin dígitos directamente en la carpeta de su
+#     etapa), que irían enteros cada día y que rota logrotate
+#     (config/logrotate-lanot-polares). Hasta el 2026-12-15 el filtro exigía que
+#     el nombre empezara con la fecha, y así nunca entraron los de cspp-edr/ ni
+#     los de polar2grid/ (<etapa>_<fecha>_…): se rellenaron con
+#     archivar.sh --solo logs --desde 2026-05-08, que agrega partes .2.
+#   - El registro de la cadena (scripts/registro.sh),
 #     que es de donde salen las métricas desde el 2026-12-15: un TSV por tabla y
 #     por día UTC, que deja de cambiar al cerrar su día y por eso va suelto. Unos
 #     pocos KB al día.
@@ -71,7 +79,7 @@
 crudos	suelto	/datawork/input/polar/raw	raw	^chain	-	zst
 ancillary	suelto	/data/ancillary	ancillary	-	(^|/)(active_fire_cache|index)/|\.lock$|^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)/|^atmos/gfs\.t(00z|12z)\.pgrb2\.0p25\.f003\.|^atmos/gfs\.t(06z|18z)\.pgrb2\.0p25\.f009\.	-
 ancillary-fijo	instantanea	/data/ancillary	software/ancillary	^(incoming_luts|common|acspo_wisdom|acspo_histogram|SDR_4_1_DB)$	-	zst
-logs	dia	/var/log/lanot/polares	logs	^[0-9]{8}_[0-9]{6}_.*\.log$	-	zst
+logs	dia	/var/log/lanot/polares	logs	\.(log|txt)$	^[^/]+/[a-z_]+\.log$	zst
 registro	suelto	/data/registro/polares	registro	\.tsv$	-	zst
 jpss-vistas	suelto_subdirs	/data/output/jpss/vistas	jpss/vistas	-	-	-
 metop-vistas	suelto_subdirs	/data/output/metop/vistas	metop/vistas	-	-	-

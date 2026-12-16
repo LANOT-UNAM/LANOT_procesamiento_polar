@@ -1,0 +1,27 @@
+# Logrotate de la cadena polar. Lo instala scripts/preparar_servidor.sh (fase 1)
+# en /etc/logrotate.d/lanot-polares; editar aquí, no allá.
+#
+# Solo para los logs que CRECEN SIN FIN, uno por script de cron —barrido.log,
+# publicar_kawak.log, cron.log…—: un nombre sin dígitos directamente en cadena/.
+# Los de cada corrida (AAAAMMDD_HHMMSS_*.log, <etapa>_<fecha>_*.log) ya nacen
+# separados por fecha: no hay nada que rotar, se archivan en /depot (serie logs de
+# config/archivo.tsv) y los borra limpiar.sh (modo logs de config/retencion.tsv).
+# Los tres usan el mismo criterio para saber cuál es cuál; si cambia, en los tres.
+#
+# Sin copytruncate: cada corrida de cron abre su log con >> y lo cierra, así que
+# basta con mover el archivo. El su hace falta porque los directorios son de
+# lanotadm y escribibles por su grupo, y logrotate se niega a rotar ahí como root.
+# Las rotaciones (barrido.log-20270101.gz) no terminan en .log: no entran al
+# archivo ni las toca limpiar.sh; se quedan los 12 meses que dice rotate.
+
+/var/log/lanot/polares/cadena/[a-z]*.log {
+    su lanotadm lanotadm
+    monthly
+    rotate 12
+    compress
+    delaycompress
+    dateext
+    missingok
+    notifempty
+    create 0644 lanotadm lanotadm
+}

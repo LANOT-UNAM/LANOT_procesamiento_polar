@@ -16,7 +16,7 @@
 # no rompe nada y sirve para completar un servidor a medio preparar.
 #
 # Fases:
-#   1  Directorios, dueño y permisos
+#   1  Directorios, dueño y permisos; logrotate de los logs que crecen
 #   2  Estático de CSPP SDR    → /data/opt/SDR_4_1
 #   3  Estático de CSPP ATMOS  → /data/opt/CSPP_ATMOS_1_0/anc/static
 #   4  XML de RT-STPS, extraídos del .sif
@@ -45,6 +45,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MANIFIESTO="${MANIFIESTO:-$SCRIPT_DIR/../contenedores/tarballs.tsv}"
+LOGROTATE_SRC="$SCRIPT_DIR/../config/logrotate-lanot-polares"
+LOGROTATE_DST="${LOGROTATE_DST:-/etc/logrotate.d/lanot-polares}"
 INVENTARIO="${INVENTARIO:-$SCRIPT_DIR/../contenedores/obtener_tarballs.sh}"
 
 RAIZ="${RAIZ:-}"
@@ -261,6 +263,18 @@ fase_1_directorios() {
     done
 
     echo "  ${#DIRS_755[@]} + ${#DIRS_775[@]} directorios; faltaban $faltaban"
+
+    # Logrotate de los logs que crecen sin fin (barrido.log…); los de cada corrida
+    # los archiva archivar.sh y los borra limpiar.sh. De root y 644, o logrotate
+    # lo ignora.
+    if [ ! -f "$LOGROTATE_SRC" ]; then
+        echo "  ⚠ no está $LOGROTATE_SRC; ¿se está corriendo fuera del clon?"
+    elif cmp -s "$LOGROTATE_SRC" "$RAIZ$LOGROTATE_DST"; then
+        echo "  logrotate: $LOGROTATE_DST al día"
+    else
+        correr install -D -m 644 -o root -g root "$LOGROTATE_SRC" "$RAIZ$LOGROTATE_DST"
+        echo "  logrotate: instalado $LOGROTATE_DST"
+    fi
 }
 
 # ---------------------------------------------------------------- fases 2 y 3
@@ -568,6 +582,15 @@ verificar() {
         fi
     done
     [ "$faltan" -ne 0 ] || echo "  ✓ los $(( ${#DIRS_755[@]} + ${#DIRS_775[@]} )) están"
+
+    echo ""
+    echo "Logrotate:"
+    if cmp -s "$LOGROTATE_SRC" "$RAIZ$LOGROTATE_DST"; then
+        echo "  ✓ $LOGROTATE_DST al día"
+    else
+        echo "  ✗ $LOGROTATE_DST falta o difiere de config/logrotate-lanot-polares"
+        faltan=$((faltan + 1))
+    fi
 
     echo ""
     echo "Estáticos:"

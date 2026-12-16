@@ -104,10 +104,40 @@ en `/` ni en `/tmp`, y fuera del alcance de `limpiar.sh` (`ruta_permitida()`).
   (por omisión hasta ayer; el día del despliegue queda a medias —lo de antes de instalar
   solo está en el log— y se puede completar a mano), y `archivar.sh --solo registro
   --desde 2026-08-01`.
+- **Desplegado y rellenado el 2026-12-15** (259 archivos, hasta el 15 UTC; el registro en
+  vivo arranca el 16 a las 01:33 UTC, sin hueco). Falta ver la primera pasada en vivo.
 - **Falta**: la tabla de publicación (`publicar_kawak.sh`, para la latencia hasta la
-  publicación por producto); con el relleno verificado en tahan, podar los logs locales
-  (logrotate o `limpiar.sh`: ya están en `/depot`, serie `logs`); y el `reporta_*.py` del
-  análisis. Los bytes producidos no están en ninguna tabla: los marcadores no los traen.
+  publicación por producto) y el `reporta_*.py` del análisis. Los bytes producidos no
+  están en ninguna tabla: los marcadores no los traen.
+
+**Los logs, archivados enteros y con retención** (mismo día). Al proponer la poda salió que
+**los de `cspp-edr/` y `polar2grid/` nunca llegaron a `/depot`**: el filtro de la serie
+`logs` exigía que el nombre empezara con la fecha, y los de esas dos carpetas empiezan con
+la etapa. En una semana, 1721 y 193 logs, ninguno archivado; viven solo en tahan, desde el
+8 de mayo (3 GB; ~25 MB al día). Hay dos clases de log, y cada una lleva lo suyo, con un
+solo criterio para distinguirlas (un nombre sin dígitos directamente en la carpeta de su
+etapa es de los que crecen):
+
+- **Los de cada corrida** (casi todos): `archivo.tsv` ahora toma todo `.log` y `.txt` (los
+  `NUCAPS-*.txt` de HEAP) menos los que crecen, y `limpiar.sh` tiene un modo `logs`
+  (`retencion.tsv`, 90 días; después quita los `heap_*` vacíos). **La fila va comentada**
+  hasta rellenar el archivo: activarla antes se llevaría los de mayo a septiembre sin copia.
+  Hoy saldrían ~1070 archivos (0.8 GB).
+- **Los que crecen** (`barrido.log`, `publicar_kawak.log`, `cron.log`, `archivar.log`,
+  `limpiar.log`, `publicar_dataservice.log`): logrotate, mensual, 12, comprimidos
+  (`config/logrotate-lanot-polares`, que instala `preparar_servidor.sh` en la fase 1 y
+  revisa su `--verificar`). Al archivo no entran: irían enteros cada día. Tampoco
+  entraban antes, por el filtro de la fecha.
+
+Probado: el filtro con `archivar.sh` sobre un árbol simulado (entra lo que debe, lo tardío
+va a una parte `.2`), el modo `logs` de `limpiar.sh` sobre otro (y que rechaza combinar
+`/var/log` con otro modo), y la configuración con `logrotate -d` en tahan (toma los seis).
+
+**Para desplegar**, en tahan: `git pull`, `sudo ./scripts/instalar.sh`, `sudo
+./scripts/preparar_servidor.sh --solo 1` (instala el logrotate); como `lanotadm`,
+`archivar.sh --solo logs --desde 2026-05-08`; comprobar que los de `cspp-edr/` y
+`polar2grid/` quedaron en los `.idx`, descomentar la fila de `retencion.tsv`, commit,
+reinstalar y `limpiar.sh --verificar`.
 
 ## 2026-12-14: Polar2Grid 3.3 (receta escrita, sin compilar)
 

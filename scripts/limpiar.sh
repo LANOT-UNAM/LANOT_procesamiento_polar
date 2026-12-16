@@ -99,7 +99,7 @@ informar() {   # ruta modo días n bytes
 # vacía— se rechaza en vez de borrar.
 ruta_permitida() {
     case "$1" in
-        /data/tmp|/data/ancillary) return 0 ;;
+        /data/tmp|/data/ancillary|/var/log/lanot/polares) return 0 ;;
         /data/output/jpss/?*|/data/output/metop/?*|/data/ancillary/aapp/?*)
                                    [[ "$1" != *..* ]] ;;
         *) return 1 ;;
@@ -154,6 +154,22 @@ limpiar_marcadores_raw() {   # ruta minutos
     echo "$n $b"
 }
 
+# Logs por corrida: todo .log y .txt de la ruta, salvo los que crecen sin fin
+# —nombre sin dígitos directamente en la carpeta de su etapa (cadena/barrido.log),
+# el mismo criterio que excluye archivo.tsv—, que los rota logrotate. Luego los
+# directorios vacíos de debajo de las etapas (los heap_* de cspp-edr/).
+limpiar_logs() {   # ruta minutos
+    local ruta="$1" min="$2" rel s n=0 b=0
+    while IFS=$'\t' read -r rel s; do
+        [[ "$rel" =~ ^[^/]+/[a-z_]+\.log$ ]] && continue
+        n=$((n + 1)); b=$((b + s))
+        [ "$DRY_RUN" -eq 1 ] || rm -f -- "$ruta/$rel"
+    done < <(find "$ruta" -type f -mmin "+$min" \( -name '*.log' -o -name '*.txt' \) \
+                  -printf '%P\t%s\n' 2>/dev/null)
+    [ "$DRY_RUN" -eq 1 ] || find "$ruta" -mindepth 2 -type d -empty -delete 2>/dev/null
+    echo "$n $b"
+}
+
 # ------------------------------------------------------------------------------
 
 inicio=$(date +%s)
@@ -171,6 +187,13 @@ while IFS=$'\t' read -r ruta dias modo patron _resto; do
     if ! [[ "$dias" =~ ^[0-9]+$ ]] || [ "$dias" -lt 1 ]; then
         echo "  ❌ días inválidos ($dias), se salta: $ruta" >&2; errores=$((errores + 1)); continue
     fi
+    # Los logs, solo con su modo: un "archivos" sobre /var/log se llevaría también
+    # los que crecen, que tienen escritor abierto
+    if { [ "$ruta" = /var/log/lanot/polares ] && [ "$modo" != logs ]; } \
+       || { [ "$modo" = logs ] && [ "$ruta" != /var/log/lanot/polares ]; }; then
+        echo "  ❌ el modo logs y /var/log/lanot/polares van juntos, se salta: $ruta ($modo)" >&2
+        errores=$((errores + 1)); continue
+    fi
     [ -d "$ruta" ] || continue
 
     min=$(( (dias + MARGEN) * 1440 ))
@@ -180,6 +203,7 @@ while IFS=$'\t' read -r ruta dias modo patron _resto; do
         dias_anc)       r=$(limpiar_entradas "$ruta" "$min" '^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{3}$') ;;
         marcadores)     r=$(limpiar_marcadores "$ruta" "$min") ;;
         marcadores_raw) r=$(limpiar_marcadores_raw "$ruta" "$min") ;;
+        logs)           r=$(limpiar_logs "$ruta" "$min") ;;
         *) echo "  ❌ modo desconocido ($modo), se salta: $ruta" >&2; errores=$((errores + 1)); continue ;;
     esac
     read -r n b <<< "$r"
