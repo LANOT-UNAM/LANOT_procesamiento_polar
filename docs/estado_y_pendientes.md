@@ -98,7 +98,16 @@ diferencia en las vistas se sepa de dónde viene—:
    pasada nocturna) no es de la 3.3: la 3.2 lo da igual en la pasada de noche del A/B, y
    ninguna de las dos en la de día. **Primera pasada de día, el mismo 15**
    (`j01_d20261215_t184905`, 18:49 UTC): todas las etapas en ok, 42 GeoTIFF y 22 vistas, con
-   ozono, SO₂ e inundaciones. La de NOAA-21 de las 19:30 UTC seguía en curso al anotarlo.
+   ozono, SO₂ e inundaciones. Las dos siguientes, también todas en ok y con las mismas 42 +
+   22: `j02_d20261215_t193021` (4 Skew-T, 83 min) y `j01_d20261215_t202839` (9 Skew-T,
+   36 min). **Pendiente de ver: el Level 1 de la de NOAA-21 tardó 44 min**, contra 8 y 4 de
+   las de NOAA-20 de antes y después (por la hora de los GeoTIFF, bandas M 13 min contra ~1,
+   bandas I 30 contra 2-6; lento todo, no una sección). La causa no está clara. Desde las
+   12:20 CST corría en tahan `~lanotadm/bin/migrar_heredado.py` (GOES-Este, 24 procesos de
+   `nccopy`, carga ~20 de 64 núcleos), pero también durante las otras dos pasadas, y escribe
+   en `/depot` (Lustre), no en `/data` (XFS local). tahan no tiene `sysstat` ni ningún
+   registro histórico de carga o E/S, así que no se puede saber qué más corría de 14:16 a
+   15:01 CST. Si se repite, perseguirlo; si no, dejarlo como aislado.
 5. Lo nuevo: ozono por `omps_edr` (comparar contra `omps_a_geotiff.py` y borrarlo; agregar su
    comprobación al `%test`), y vistas de V8TOS con la elección de cuál SO₂ se publica.
 6. Al retirar la receta de 3.2: quitar los dos de #3450 de `aplicar_parches_satpy.py`.
