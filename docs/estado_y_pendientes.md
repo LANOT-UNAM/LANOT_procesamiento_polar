@@ -80,16 +80,34 @@ en `/` ni en `/tmp`, y fuera del alcance de `limpiar.sh` (`ruta_permitida()`).
   Por día y no por mes por el archivo: `archivar.sh` guarda cada archivo una vez, al cerrar su
   día, y nunca lo reescribe (serie `registro`, modo `suelto`; probado con un `/depot`
   simulado). Probado con una cadena simulada (etapas falsas con 0, 1 y 75) en las dos ramas.
+- **Relleno hacia atrás, hecho, sin correr en tahan**: `scripts/rellenar_registro.py` lee
+  los logs de `cadena/` —el RESUMEN de cada corrida de JPSS, la línea final de las de METOP
+  y los `AAAAMMDD_recibe.log`— y escribe las mismas tablas por día, con las columnas que
+  lee de `registro.sh`. Las horas de los logs de corrida son locales (sello del nombre) y se
+  pasan a UTC. Lo que los logs no traen queda en "-": tamaño del crudo, inicio y fin de cada
+  etapa (solo hay duración, y solo de las ok), productos de METOP. Una corrida sin RESUMEN
+  sale `abortada`, con sus etapas de las líneas de cosecha. Nunca toca un día que ya tenga
+  archivo (el registro en vivo manda); anota lo que escribe en `.rellenado`, y con
+  `--forzar` reescribe solo eso. Pone a cada archivo de mtime el último segundo de su día,
+  para que `archivar.sh --solo registro --desde 2026-08-01` lo mande a su día en `/depot`.
+  **Probado en bucéfalo con copia de los 979 logs de `cadena/` de tahan** (hasta el
+  2026-12-14): 256 archivos; 749 corridas de JPSS (575 completas, 143 parciales, 25
+  pospuestas, 2 fallidas, 4 abortadas) y 123 de METOP (117 completas, 3 parciales, 3
+  fallidas en Level 1), que cuadran con los RESUMEN y las líneas finales de los logs, y
+  1187 crudos recibidos. La pasada de NOAA-21 del 15 sale con 4999 s y su `p2g_l1` con
+  2685 s, como en su RESUMEN.
 - **Para desplegar**, en este orden: `sudo ./scripts/preparar_servidor.sh --solo 1` (crea
   `/data/registro/polares` con dueño `lanotadm`; sin él, `registrar` avisa y no escribe) y
   `sudo ./scripts/instalar.sh`. Verificar con la primera pasada: deben aparecer
-  `pasadas_…`, `etapas_…` y `recepcion_…` del día.
+  `pasadas_…`, `etapas_…` y `recepcion_…` del día. Después, como `lanotadm`:
+  `/opt/lanot/polares/scripts/rellenar_registro.py --verificar` y sin `--verificar`
+  (por omisión hasta ayer; el día del despliegue queda a medias —lo de antes de instalar
+  solo está en el log— y se puede completar a mano), y `archivar.sh --solo registro
+  --desde 2026-08-01`.
 - **Falta**: la tabla de publicación (`publicar_kawak.sh`, para la latencia hasta la
-  publicación por producto); un script que rellene las tablas hacia atrás desde los
-  RESUMEN de los logs de `cadena/` (desde agosto; sirve también para la extracción de
-  diciembre del artículo), y con él verificado, podar los logs locales (logrotate o
-  `limpiar.sh`); y el `reporta_*.py` del análisis. Los bytes producidos no están en
-  ninguna tabla: los marcadores no los traen.
+  publicación por producto); con el relleno verificado en tahan, podar los logs locales
+  (logrotate o `limpiar.sh`: ya están en `/depot`, serie `logs`); y el `reporta_*.py` del
+  análisis. Los bytes producidos no están en ninguna tabla: los marcadores no los traen.
 
 ## 2026-12-14: Polar2Grid 3.3 (receta escrita, sin compilar)
 

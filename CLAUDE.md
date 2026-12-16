@@ -106,6 +106,11 @@ sudo ./scripts/preparar_servidor.sh --solo 4     # solo una
 # Instalar el código de operación en /opt/lanot/polares. En cada despliegue.
 sudo ./scripts/instalar.sh
 
+# Registro de la cadena (TSV diarios en /data/registro/polares; scripts/registro.sh).
+# Lo escriben recibe.sh y procesar_*.sh solos; esto rellena lo anterior desde los logs
+./scripts/rellenar_registro.py --verificar         # qué días y cuántas filas
+./scripts/rellenar_registro.py --hasta 2026-12-14
+
 # Archivo a largo plazo en /depot/polar (cron diario; qué y por qué en config/archivo.tsv)
 ./scripts/archivar.sh --verificar                 # qué archivaría y cuánto pesa
 ./scripts/archivar.sh --solo jpss-vistas --desde 2026-08-29   # rellenar hacia atrás
