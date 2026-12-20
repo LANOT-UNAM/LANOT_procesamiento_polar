@@ -1,6 +1,6 @@
 # Estado de la migración y pendientes
 
-**Última actualización: 2026-12-15**
+**Última actualización: 2026-12-20**
 
 **Los doce eslabones corren con datos reales.** La cadena nueva ya cubre lo que hace el
 servidor viejo, RGB incluido, y desde el 2026-08-13 también **OMPS**, que era lo último
@@ -20,6 +20,21 @@ La pregunta de si convenía integrar CSPP Sounder QL a alguno de nuestros conten
 Documento vivo. Sustituye en la práctica a `migracion_polares.md` y `README_SCRIPTS.md`,
 que describen la primera fase de la migración y ya no reflejan cómo corre la cadena.
 
+
+---
+
+## 2026-12-20: pasadas sin fuego en banda M
+
+El monitor marcó atrasado Incendios nivel 2 por la pasada `j01_d20261220_t092502`, que
+estaba bien: sus 7 AFMOD traen `nfire = 0`, y sin ningún punto Polar2Grid no puede calcular
+la extensión de la rejilla (`ValueError: zero-size array to reduction operation fmin`). Van
+10 de 324 pasadas desde el 2026-10-25, todas entre las 08:57 y las 09:25 UTC.
+
+`run_polar2grid_edr.sh` ahora lee `nfire` con `ncdump` en el host. Si todos dicen 0, no
+llama a Polar2Grid y deja en `geotiff/fire` un aviso
+`<satélite>_viirs_750m_sin-fuego_<AAAAMMDD>_<hhmmss>.txt`, que se publica en `level2/fires`
+y que el monitor cuenta como pasada atendida. Probado en local el conteo con AFMOD reales;
+falta verlo en tahan.
 
 ---
 

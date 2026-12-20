@@ -852,7 +852,44 @@ else
     echo "  ⚠ Sin productos de Active Fire para esta pasada: se omite ese renderizado" | tee -a "$LOG_FILE"
 fi
 
+# Cuántos píxeles de fuego trae un AFMOD: su dimensión nfire. ncdump la escribe
+# como "nfire = 8 ;" o como "nfire = UNLIMITED ; // (0 currently)". No imprime
+# nada si el archivo no se puede leer o si el host no tiene ncdump.
+fuegos_de() {
+    ncdump -h "$1" 2>/dev/null \
+        | sed -nE 's/^[[:space:]]*nfire = ([0-9]+) ;.*/\1/p
+                   s/^[[:space:]]*nfire = UNLIMITED ;.*\(([0-9]+) currently\).*/\1/p' \
+        || true
+}
+
+# Sin un solo fuego en la pasada, Polar2Grid no puede calcular la extensión de la
+# rejilla y muere con "zero-size array to reduction operation fmin": 10 de 324
+# pasadas entre el 2026-10-25 y el 2026-12-20. Solo se da por vacía si TODOS los
+# AFMOD dicen 0; con uno ilegible se renderiza, y si falla, que se vea.
+FIRE_M_VACIA=0
 if [ "$FIRE_M_COUNT" -gt 0 ]; then
+    FIRE_M_VACIA=1
+    for afmod in "$STAGING_FIRE"/AFMOD_*.nc; do
+        if [ "$(fuegos_de "$afmod")" != "0" ]; then
+            FIRE_M_VACIA=0
+            break
+        fi
+    done
+fi
+
+if [ "$FIRE_M_VACIA" -eq 1 ]; then
+    # Aviso para que el monitor no la tome por una pasada sin procesar, como el
+    # de los Skew-T. Lleva la hora que llevarían los GeoTIFF, la del primer
+    # gránulo. Se escribe aparte y se renombra, para que publicar_dataservice.sh
+    # no copie uno a medias.
+    PRIMERO=$(basename "$(printf '%s\n' "$STAGING_FIRE"/AFMOD_*.nc | sort | head -n 1)")
+    SELLO=$(sed -nE 's/^AFMOD_[^_]+_d([0-9]{8})_t([0-9]{6}).*/\1_\2/p' <<< "$PRIMERO")
+    AVISO="${SAT_VISTA}_viirs_750m_sin-fuego_${SELLO}.txt"
+    printf 'AFMOD revisados: %s\npíxeles de fuego: 0\n' "$FIRE_M_COUNT" \
+        > "$HOST_FIRE_TIF_OUT/.$AVISO.tmp"
+    mv -f "$HOST_FIRE_TIF_OUT/.$AVISO.tmp" "$HOST_FIRE_TIF_OUT/$AVISO"
+    echo "  · Sin fuego en banda M en toda la pasada: aviso $AVISO" | tee -a "$LOG_FILE"
+elif [ "$FIRE_M_COUNT" -gt 0 ]; then
     # La versión de banda M trae otros productos que la de banda I: la confianza
     # es un PORCENTAJE (confidence_pct, 0-100) y no una categoría, y la
     # temperatura es la de M13 (T13), no la de I4. Por eso no se le puede pedir
