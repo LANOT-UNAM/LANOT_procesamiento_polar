@@ -23,6 +23,21 @@ que describen la primera fase de la migración y ya no reflejan cómo corre la c
 
 ---
 
+## 2026-12-20: pasadas cortas de CrIS, "sin datos" y no "fallo"
+
+El SDR de CrIS de `j01_d20261220_t092502` salió en `fallo`: trajo 8 gránulos y hacen falta 9
+contiguos (±4 vecinos). Desde el 2026-09-22 van 24 fallos de unas 500 corridas, todos con
+`SDR_PREREQ_ABSENT CRIS-SCIENCE-RDR`: 14 con menos de 9 gránulos y 10 con 9 a 13, que
+probablemente traían huecos (no se revisaron uno por uno). El log de CSPP sugiere LUT o
+ancillary faltantes, pero no es eso.
+
+Con menos de 9 gránulos y ese error, `run_sdr.sh` sale ahora con 3 y borra su directorio de
+trabajo, y `procesar_pasada.sh` lo anota `sin datos` («pasada corta para CrIS»), también en
+el registro. Los de 9 o más siguen en `fallo`. Probado en local con los logs de los 24; falta
+verlo en una pasada real.
+
+---
+
 ## 2026-12-20: pasadas sin fuego en banda M
 
 El monitor marcó atrasado Incendios nivel 2 por la pasada `j01_d20261220_t092502`, que

@@ -335,6 +335,8 @@ clasificar_etapa() {
     if [ "$codigo" -eq "$CODIGO_POSPUESTO" ]; then
         # 75 de una etapa: hoy no se puede (ATMOS sin su GFS). No es un fallo.
         ESTADO_ETAPA="pospuesto"; TEXTO_ETAPA="pospuesto"; PROD_ETAPA="el barrido la retoma"
+    elif [ "$codigo" -eq "$CODIGO_PASADA_CORTA" ] && [[ "$etapa" == sdr_* ]]; then
+        ESTADO_ETAPA="sin_datos"; TEXTO_ETAPA="sin datos"; PROD_ETAPA="pasada corta para CrIS"
     elif [ "$codigo" -ne 0 ]; then
         ESTADO_ETAPA="fallo"; TEXTO_ETAPA="fallo"; PROD_ETAPA="código $codigo"
     elif [ "$marcador" = "sin-datos" ]; then
@@ -496,6 +498,8 @@ armar_tarea() {
 CODIGO_OCUPADO=75
 # El mismo 75, devuelto por una etapa: no la pudo intentar todavía.
 CODIGO_POSPUESTO=75
+# El 3 de run_sdr.sh: pasada muy corta para calibrar CrIS. Tampoco es un fallo.
+CODIGO_PASADA_CORTA=3
 
 if [ "$DRY_RUN" -eq 0 ]; then
     mkdir -p "$(dirname "$LOCK_FILE")" 2>/dev/null || true

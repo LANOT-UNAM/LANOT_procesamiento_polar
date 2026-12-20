@@ -14,6 +14,9 @@
 #   archivo en la carpeta del sensor: con una entrada inservible puede terminar
 #   en 0 sin producir nada (comportamiento verificado en RT-STPS).
 #
+#   Sale con 3 si la pasada es muy corta para calibrar CrIS: no es un fallo,
+#   sino que no hay datos suficientes (ver granulos_de_pasada_corta).
+#
 # Uso:
 #   ./run_sdr.sh                     # el RDR de VIIRS más reciente pendiente
 #   ./run_sdr.sh --sensor cris       # idem, pero de CrIS
@@ -69,6 +72,14 @@ LOG_DIR="${LOG_BASE}/cspp-sdr"
 # Hilos de procesamiento (respeta la asignación de Slurm si la hay)
 CORES="${SLURM_CPUS_PER_TASK:-20}"
 
+# Código de salida de una pasada muy corta para calibrar; el mismo 3 con que
+# geotiff2view dice "sin datos válidos". procesar_pasada.sh lo anota sin_datos.
+CODIGO_PASADA_CORTA=3
+
+# Gránulos contiguos que pide CrIS: el que se calibra y 4 vecinos por lado
+# (manual CSPP SDR 4.1.1 §2.2.2)
+CRIS_MIN_GRANULOS=9
+
 # Sensor por omisión al buscar automáticamente
 SENSOR_BUSCADO="viirs"
 
@@ -87,6 +98,21 @@ formato_duracion() {
     else
         printf '%ds' "$s"
     fi
+}
+
+# Si el log de una corrida fallida de CrIS es el de una pasada corta, imprime
+# cuántos gránulos trajo; si no, devuelve 1. Con menos de 9, CSPP recorta los
+# extremos, intenta de todos modos el gránulo que queda y muere por falta de
+# vecinos; las pistas de su log (LUT o ancillary faltantes) no vienen al caso.
+# Se exigen las dos cosas, pocos gránulos y ese error: cualquier otra causa sigue
+# siendo un fallo. También lo es con 9 o más y huecos, que conviene mirar.
+granulos_de_pasada_corta() {
+    local log="$1" n
+
+    n=$(sed -nE 's/.*Trim [0-9]+ [0-9]+ Number input granules ([0-9]+).*/\1/p' "$log" | sort -n | tail -n 1)
+    [ -n "$n" ] && [ "$n" -lt "$CRIS_MIN_GRANULOS" ] || return 1
+    grep -q 'SDR_PREREQ_ABSENT CRIS-SCIENCE-RDR' "$log" || return 1
+    echo "$n"
 }
 
 uso() {
@@ -380,11 +406,21 @@ apptainer exec "${BIND_OPTS[@]}" "$SIF_CSPP" /bin/bash -c "
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 DURACION=$(formato_duracion $(( $(date '+%s') - START_EPOCH )))
 
+if [ $EXIT_CODE -ne 0 ] && [ "$SENSOR" = "cris" ] \
+   && GRANULOS=$(granulos_de_pasada_corta "$LOG_FILE"); then
+    echo "[$TIMESTAMP] Pasada corta para CrIS: $GRANULOS gránulos, y hacen falta $CRIS_MIN_GRANULOS contiguos."
+    echo "[$TIMESTAMP] No hay SDR que hacer ni caso en reprocesarla. Log: $LOG_FILE"
+    rm -rf "$HOST_WORK"
+    exit "$CODIGO_PASADA_CORTA"
+fi
+
 if [ $EXIT_CODE -ne 0 ]; then
     echo "[$TIMESTAMP] ERROR: CSPP SDR falló (código $EXIT_CODE)" >&2
     echo "[$TIMESTAMP] Ver log: $LOG_FILE" >&2
     echo "[$TIMESTAMP] El directorio de trabajo se conserva: $HOST_WORK" >&2
     echo "[$TIMESTAMP] No se escribió el marcador: el archivo se reintentará." >&2
+    # El 3 es solo de la pasada corta: si CSPP sale con él, es un fallo como otro.
+    [ "$EXIT_CODE" -ne "$CODIGO_PASADA_CORTA" ] || EXIT_CODE=1
     exit $EXIT_CODE
 fi
 
