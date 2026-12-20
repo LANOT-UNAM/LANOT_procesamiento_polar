@@ -33,8 +33,9 @@ la extensión de la rejilla (`ValueError: zero-size array to reduction operation
 `run_polar2grid_edr.sh` ahora lee `nfire` con `ncdump` en el host. Si todos dicen 0, no
 llama a Polar2Grid y deja en `geotiff/fire` un aviso
 `<satélite>_viirs_750m_sin-fuego_<AAAAMMDD>_<hhmmss>.txt`, que se publica en `level2/fires`
-y que el monitor cuenta como pasada atendida. Probado en local el conteo con AFMOD reales;
-falta verlo en tahan.
+y que el monitor cuenta como pasada atendida. Comprobado en tahan el mismo día: al
+reprocesar esa pasada salió el aviso, se publicó y el monitor quitó el atraso; los demás
+productos, los mismos que antes (21 GeoTIFF y 12 vistas).
 
 ---
 
