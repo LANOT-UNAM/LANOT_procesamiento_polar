@@ -504,7 +504,7 @@ apptainer exec \
         export LC_ALL=C
         source \$CSPP_HEAP_HOME/scripts/cspp_heap_env.sh
         run_heap.bash -s $MISION -i /input -m HR_IRMW -o $SALIDA_HEAP \
-                      -p $CORES -w /work -d /anc ${HEAP_OPTS:-}
+                      -p $CORES -w /work -d /anc --noclean ${HEAP_OPTS:-}
     " >> "$LOG_FILE" 2>&1 || EXIT_CODE=$?
 
 DURACION=$(formato_duracion $(( $(date '+%s') - START_EPOCH )))
@@ -600,7 +600,7 @@ if [ "$RECUPERACION" -eq 0 ]; then
     echo "       sin escritura muere ahí y se lleva los conversores a NetCDF;"         | tee -a "$LOG_FILE"
     echo "       el OLR sale igual porque lo escribe otro módulo. El mensaje"          | tee -a "$LOG_FILE"
     echo "       está en TMP_*/swath_001/granule_001/HEAP_Retrieval.log y"             | tee -a "$LOG_FILE"
-    echo "       solo sobrevive con HEAP_OPTS=--noclean."                              | tee -a "$LOG_FILE"
+    echo "       queda en el directorio de trabajo que se conserva (abajo)."           | tee -a "$LOG_FILE"
     echo "         ls -ld $HOST_HEAP_HOME  ·  id -un"                                  | tee -a "$LOG_FILE"
     echo "     · NO es la bandera -o: vale '${SALIDA_HEAP}' y se parsea letra"  | tee -a "$LOG_FILE"
     echo "       por letra (con -o R desaparece el OLR, como debe)."            | tee -a "$LOG_FILE"
@@ -610,9 +610,8 @@ if [ "$RECUPERACION" -eq 0 ]; then
     echo "       que se traga los fallos de sus módulos. Mira los internos."           | tee -a "$LOG_FILE"
     echo "   Desconfía de la duración: 15 gránulos en ~25 s no es una"          | tee -a "$LOG_FILE"
     echo "   recuperación físico-iterativa, es el preprocesador solo."          | tee -a "$LOG_FILE"
-    echo "   Siguiente paso, conservar el temporal del driver y mirar qué hizo" | tee -a "$LOG_FILE"
-    echo "   el wrapper de perl, que hoy es una caja negra en el log:"          | tee -a "$LOG_FILE"
-    echo "     HEAP_OPTS='--noclean -v' $0 -p $CLAVE --force"                   | tee -a "$LOG_FILE"
+    echo "   Siguiente paso, los *etrieval.log de cada gránulo, que quedan en"  | tee -a "$LOG_FILE"
+    echo "   el temporal del driver: $HOST_WORK/TMP_*/swath_*/granule_*/"       | tee -a "$LOG_FILE"
     echo ""                                                                    | tee -a "$LOG_FILE"
     echo "   Si en cambio hay EDR pero de menos, ahí sí revisa rechazados y"    | tee -a "$LOG_FILE"
     echo "   ancillary: grep -iE 'reject|quality|gfs' $LOG_FILE"                | tee -a "$LOG_FILE"
@@ -651,13 +650,27 @@ done
 # log nuestro —37 líneas— no había una sola mención a gránulos rechazados.
 
 RESCATE="$LOG_DIR/heap_${TIMESTAMP}_${CLAVE}_cspp"
-mapfile -t LOGS_CSPP < <(find "$HOST_WORK" -type f ! -name '*.nc' 2>/dev/null | sort)
+mapfile -t LOGS_CSPP < <(find "$HOST_WORK" -type f ! -name '*.nc' ! -path "$HOST_WORK/TMP_*" 2>/dev/null | sort)
 
 if [ "${#LOGS_CSPP[@]}" -gt 0 ]; then
     mkdir -p "$RESCATE"
     cp -p "${LOGS_CSPP[@]}" "$RESCATE"/ 2>/dev/null || true
     echo "  Logs de HEAP: ${#LOGS_CSPP[@]} archivos en $RESCATE" | tee -a "$LOG_FILE"
 fi
+
+# Los logs de la recuperación de cada gránulo, que es donde HEAP dice por qué
+# abortó (su wrapper sale en 0 y no lo menciona). Quedan dentro de su temporal
+# TMP_*, que sobrevive hasta el final por el --noclean. El prefijo del nombre es
+# el gránulo: en todos se llaman igual.
+rescatar_internos() {
+    local f rel n=0
+    mkdir -p "$RESCATE"
+    while IFS= read -r f; do
+        rel="${f#"$HOST_WORK"/TMP_*/}"
+        cp -p "$f" "$RESCATE/${rel//\//_}" 2>/dev/null && n=$((n + 1))
+    done < <(find "$HOST_WORK" -path "$HOST_WORK/TMP_*/granule_*" -type f -iname '*retrieval.log' 2>/dev/null | sort)
+    echo "   Logs internos por gránulo: $n en $RESCATE (busca 'FATAL' y 'error code')" | tee -a "$LOG_FILE"
+}
 
 mv "${PRODUCTOS[@]}" "$HOST_EDR_OUT/"
 
@@ -668,6 +681,7 @@ if [ "$DISPAREJAS" -eq 1 ]; then
     done
     echo "   Lo que salió quedó en $HOST_EDR_OUT, sin marcador."                     | tee -a "$LOG_FILE"
     echo "   Los logs de HEAP, en ${RESCATE}: grep -iE 'reject|quality|gfs'"         | tee -a "$LOG_FILE"
+    rescatar_internos
     exit 1
 fi
 

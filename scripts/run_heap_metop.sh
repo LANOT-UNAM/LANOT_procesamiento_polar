@@ -19,7 +19,8 @@
 # nada que emparejar: los tres insumos salen del MISMO crudo, uno por
 # instrumento, y run_metop_l1.sh ya los listó en su manifiesto (<crudo>.l1).
 # HEAP parte él solo el IASI de pasada entera en gránulos de 22–23 MDR (-m M_…:
-# prefiere el centro de la pasada).
+# prefiere el centro de la pasada), salvo cuando eso incluiría la primera línea:
+# ver MODO, más abajo.
 #
 # Comparte con run_heap_edr.sh lo que no se puede separar: el bundle en el host
 # (ESCRIBIBLE: airsb103.exe abre fort.40 dentro), su candado, el caché de GFS
@@ -216,10 +217,24 @@ for f in "$IASI" "$AMSUA" "$MHS"; do
     ln -f "$DIR_L1/$f" "$STAGING_DIR"/ 2>/dev/null || ln -sf "$DIR_L1/$f" "$STAGING_DIR"/
 done
 
+# La primera línea del IASI puede venir con puntos sin coordenadas, y con uno solo
+# airsb103.exe calcula emisividades NaN y aborta el gránulo entero (RET_OLR,
+# "error type = 8"). Con M_IRMW, HEAP salta la mitad de las líneas que sobran de
+# partir la pasada en gránulos de 23 y 22; si sobra una, la mitad es cero y esa
+# línea entra. E_IRMW salta las que sobran, o sea esa. Solo se usa en ese caso:
+# en los demás movería la cobertura. Sobra una cuando MDR % 45 es 1 o 24
+# (compute_kai_skip, en run_heap.pl). Visto con 69 MDR el 2026-11-24, el 25 y el
+# 2026-12-24.
+MODO=M_IRMW
+MDR=$(head -c 4000 "$DIR_L1/$IASI" | grep -a -m1 '^TOTAL_MDR' | tr -dc '0-9' || true)
+if [ -n "$MDR" ]; then
+    case $((10#$MDR % 45)) in 1|24) MODO=E_IRMW ;; esac
+fi
+
 LOG_FILE="$LOG_DIR/heap_metop_${TIMESTAMP}_${CRUDO}.log"
 {
     echo "  Misión:  $MISION"
-    echo "  IASI:    $(basename "$IASI")"
+    echo "  IASI:    $(basename "$IASI") (${MDR:-?} líneas)"
     echo "  AMSU-A:  $(basename "$AMSUA")"
     echo "  MHS:     $(basename "$MHS")"
     echo "  Caché:   $HOST_CACHE"
@@ -241,7 +256,7 @@ if ! flock -n 7; then
     fi
 fi
 
-echo ">>> Ejecutando run_heap.bash (misión $MISION, modo M_IRMW)..." | tee -a "$LOG_FILE"
+echo ">>> Ejecutando run_heap.bash (misión $MISION, modo $MODO)..." | tee -a "$LOG_FILE"
 
 EXIT_CODE=0
 apptainer exec \
@@ -255,8 +270,8 @@ apptainer exec \
         export HDF5_USE_FILE_LOCKING=FALSE
         export LC_ALL=C
         source \$CSPP_HEAP_HOME/scripts/cspp_heap_env.sh
-        run_heap.bash -s $MISION -i /input -m M_IRMW -o $SALIDA_HEAP \
-                      -p $CORES -w /work -d /anc ${HEAP_OPTS:-}
+        run_heap.bash -s $MISION -i /input -m $MODO -o $SALIDA_HEAP \
+                      -p $CORES -w /work -d /anc --noclean ${HEAP_OPTS:-}
     " >> "$LOG_FILE" 2>&1 || EXIT_CODE=$?
 
 DURACION=$(formato_duracion $(( $(date '+%s') - START_EPOCH )))
@@ -292,18 +307,32 @@ listar_familias() {
 }
 
 RESCATE="$LOG_DIR/heap_metop_${TIMESTAMP}_${CRUDO}_cspp"
-mapfile -t LOGS_CSPP < <(find "$HOST_WORK" -type f ! -name '*.nc' 2>/dev/null | sort)
+mapfile -t LOGS_CSPP < <(find "$HOST_WORK" -type f ! -name '*.nc' ! -path "$HOST_WORK/TMP_*" 2>/dev/null | sort)
 if [ "${#LOGS_CSPP[@]}" -gt 0 ]; then
     mkdir -p "$RESCATE"
     cp -p "${LOGS_CSPP[@]}" "$RESCATE"/ 2>/dev/null || true
 fi
+
+# Los logs de la recuperación de cada gránulo, que es donde HEAP dice por qué
+# abortó (su wrapper sale en 0 y no lo menciona). Quedan dentro de su temporal
+# TMP_*, que sobrevive hasta el final por el --noclean. El prefijo del nombre es
+# el gránulo: en todos se llaman igual.
+rescatar_internos() {
+    local f rel n=0
+    mkdir -p "$RESCATE"
+    while IFS= read -r f; do
+        rel="${f#"$HOST_WORK"/TMP_*/}"
+        cp -p "$f" "$RESCATE/${rel//\//_}" 2>/dev/null && n=$((n + 1))
+    done < <(find "$HOST_WORK" -path "$HOST_WORK/TMP_*/granule_*" -type f -iname '*retrieval.log' 2>/dev/null | sort)
+    echo "   Logs internos por gránulo: $n en $RESCATE (busca 'FATAL' y 'error code')" | tee -a "$LOG_FILE"
+}
 
 if [ "$RECUPERACION" -eq 0 ]; then
     echo "❌ ERROR: ${#PRODUCTOS[@]} archivos, pero ningún NUCAPS-EDR: no hubo sondeo." | tee -a "$LOG_FILE"
     listar_familias | tee -a "$LOG_FILE"
     echo "   Lo primero que mirar es lo mismo que en JPSS (run_heap_edr.sh): permisos" | tee -a "$LOG_FILE"
     echo "   de escritura del bundle y el GFS del día en $HOST_CACHE." | tee -a "$LOG_FILE"
-    echo "   Para conservar el temporal del driver: HEAP_OPTS='--noclean -v' $0 --force $CRUDO" | tee -a "$LOG_FILE"
+    rescatar_internos
     echo "   Se conservan $HOST_WORK y $STAGING_DIR" | tee -a "$LOG_FILE"
     trap - EXIT
     exit 1
@@ -322,6 +351,7 @@ if [ "$MIN_FAM" -ne "$MAX_FAM" ]; then
     echo "❌ ERROR: HEAP salió a medias: las familias no traen los mismos gránulos." | tee -a "$LOG_FILE"
     listar_familias | tee -a "$LOG_FILE"
     echo "   Lo que salió quedó en $HOST_OUT, sin marcador. Logs de HEAP: $RESCATE" | tee -a "$LOG_FILE"
+    rescatar_internos
     exit 1
 fi
 

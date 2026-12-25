@@ -1,6 +1,6 @@
 # Estado de la migración y pendientes
 
-**Última actualización: 2026-12-20**
+**Última actualización: 2026-12-24**
 
 **Los doce eslabones corren con datos reales.** La cadena nueva ya cubre lo que hace el
 servidor viejo, RGB incluido, y desde el 2026-08-13 también **OMPS**, que era lo último
@@ -20,6 +20,29 @@ La pregunta de si convenía integrar CSPP Sounder QL a alguno de nuestros conten
 Documento vivo. Sustituye en la práctica a `migracion_polares.md` y `README_SCRIPTS.md`,
 que describen la primera fase de la migración y ya no reflejan cómo corre la cadena.
 
+
+---
+
+## 2026-12-24: sondeos de METOP a medias en las pasadas de 69 líneas
+
+`chain6-2_pass52_20261224T170739` (METOP-C) dejó un solo `NUCAPS-EDR` de dos y la etapa salió
+en `fallo`. Repetirla dio lo mismo. La causa, en el `iasi_retrieval.log` del gránulo:
+`RET_OLR, error type = 8 (illogical value)`, con emisividades `NaN`. La primera línea del IASI
+traía 32 puntos sin coordenadas, y con ellos `airsb103.exe` aborta el gránulo entero.
+
+`M_IRMW` salta la mitad de las líneas que sobran de partir la pasada en gránulos de 23 y 22, y
+casi siempre deja fuera la primera. Con 69 sobra una, la mitad es cero y la línea entra. De
+las pasadas registradas desde el 2026-11-18 fallaron así las tres de 69 (2026-11-24, 11-25 y
+12-24) y ninguna de las otras 163.
+
+- `run_heap_metop.sh` lee `TOTAL_MDR` del IASI y usa `E_IRMW` cuando sobra una sola línea
+  (`MDR % 45` igual a 1 o 24). Las demás pasadas siguen en `M_IRMW`.
+- `run_heap_metop.sh` y `run_heap_edr.sh` corren con `--noclean` y, si faltan gránulos, guardan
+  los `*etrieval.log` de cada uno en la carpeta `_cspp` del log.
+
+Probado en tahan aparte de la operación: la de 69 líneas sale completa; forzada a `M_IRMW`
+falla y deja sus logs; una METOP de 62 líneas y una de NOAA-20 salen con los mismos gránulos
+que antes. La pasada se recuperó a mano con `HEAP_OPTS="-m E_IRMW"`. **Falta instalarlo.**
 
 ---
 
