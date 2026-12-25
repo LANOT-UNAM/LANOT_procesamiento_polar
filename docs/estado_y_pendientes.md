@@ -53,6 +53,12 @@ huecos; si HEAP procesa ese tercer gránulo, puede perderlo.
 de publicar**. El caso está en `tahan:~aguilars/casos_cimss/heap_m03_20261224_1658` (2.2 GB:
 entradas, crudo, GFS y logs de las dos corridas), fuera de la retención.
 
+**Pendiente:**
+
+- Ver que las primeras pasadas de METOP y de JPSS con los guiones nuevos terminen bien.
+- Que `run_heap_metop.sh` y su render publiquen los gránulos buenos cuando falle otro, con la
+  pasada marcada como parcial.
+
 ---
 
 ## 2026-12-20: pasadas cortas de CrIS, "sin datos" y no "fallo"
