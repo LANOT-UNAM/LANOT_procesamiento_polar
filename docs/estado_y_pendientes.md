@@ -44,6 +44,15 @@ Probado en tahan aparte de la operación: la de 69 líneas sale completa; forzad
 falla y deja sus logs; una METOP de 62 líneas y una de NOAA-20 salen con los mismos gránulos
 que antes. La pasada se recuperó a mano con `HEAP_OPTS="-m E_IRMW"`. Instalado el mismo día.
 
+**Los huecos son normales:** 28 de las 34 pasadas en disco los traen en la primera línea del
+IASI, desde el nivel 1C. HEAP aborta al llegar al primer campo sin coordenadas. **Límite del
+arreglo:** `E_IRMW` llega hasta la última línea, que en 9 de las 17 de METOP-C también trae
+huecos; si HEAP procesa ese tercer gránulo, puede perderlo.
+
+**Reporte a CIMSS:** borrador en `docs/reporte_cimss_heap_metop_ret_olr.bbcode`, **pendiente
+de publicar**. El caso está en `tahan:~aguilars/casos_cimss/heap_m03_20261224_1658` (2.2 GB:
+entradas, crudo, GFS y logs de las dos corridas), fuera de la retención.
+
 ---
 
 ## 2026-12-20: pasadas cortas de CrIS, "sin datos" y no "fallo"

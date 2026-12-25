@@ -1,0 +1,54 @@
+[b]Subject:[/b] CSPP HEAP v3.0, MetOp: one IASI FOR without geolocation aborts the whole granule (RET_OLR error 8), exit status 0
+
+Dear CSPP team,
+
+On MetOp direct broadcast passes, HEAP v3.0 (v3.0.24) loses a complete granule when its first scan line contains fields of regard (FORs) without geolocation. The run still exits 0 and prints EXECUTION COMPLETED SUCCESSFULLY. We can reproduce it every time with one pass, and we have a workaround.
+
+[b]What happens[/b]
+
+MetOp-C, 24 December 2026, 16:58 UTC, 69 scan lines, IASI L1C from AAPP/OPS-LRS:
+
+[code]run_heap.bash -s m03 -i /input -m M_IRMW -o RO -p 4 -w /work -d /anc --noclean[/code]
+
+Two granules are processed. The second is complete. The first (16:58:12 to 17:01:16) produces only NUCAPS-ALL and NUCAPS-OLR: no NUCAPS-EDR and no NUCAPS-CCR*. Its HEAP_Retrieval.log says:
+
+[code]STOP 8
+FATAL: Error in HEAP_Retrieval.pl: Error running airsb103.exe, please check iasi_retrieval.log for more details.[/code]
+
+and its iasi_retrieval.log ends with:
+
+[code]main: profile ID      4  group=   1  npro=      4  numpro_seq=      4  iprt= off
+ ...
+RET_OLR(getsemis()): BAD CODE
+RET_OLR: emisir( 650.00) =   NaN
+ ...
+RET_OLR: semis(band=14f=2400.0-2750.0) =       NaN
+   ==> software error code in RET_OLR , error type =  8 (illogical value     )[/code]
+
+[b]The cause, as far as we can tell[/b]
+
+In the first scan line of this pass, FORs 5-7 and 20-24 have no latitude/longitude (32 IASI pixels). They are already missing in the L1C input, so HEAP does not introduce them. The retrieval completes profiles 1 to 4 and stops right after, where profile 5, the first one without geolocation, should be processed. We infer that the missing coordinates lead to the NaN emissivities; we have not seen the source code.
+
+Such gaps are common at the start of our passes: 28 of the 34 MetOp-B/C passes we have on disk have them in the first line. They rarely matter, because M_IRMW normally skips some lines at the start. compute_kai_skip() in run_heap.pl skips int(n/2) lines, where n is what is left after splitting the pass into 23/22-line granules. When n = 1 (69 lines, for instance) it skips none, and the first line gets in.
+
+That matches our history. Of 166 MetOp passes since 18 November 2026, the only three with 69 lines are also the only three that lost a granule this way.
+
+[b]Workaround[/b]
+
+With the same input, -m E_IRMW skips that one line and both granules come out complete. We now use it only when M_IRMW would skip nothing.
+
+[b]Suggestions[/b]
+
+[list=1]
+[*]Skip or flag a FOR without valid geolocation, instead of stopping the granule. In our case, 8 bad FORs cost all 690.
+[*]Return a non-zero exit status when a module reports FATAL. We mentioned this in topic 60121; here it hides the loss of a granule.
+[*]Until then, a line in the manual about M_IRMW and the first scan line would help other direct broadcast users.
+[/list]
+
+We have kept the L1C inputs (190 MB), the GFS files and the logs of both runs, and can send them if useful. We would also like to know whether you consider these gaps in the first line normal for OPS-LRS output, or something to fix on our side.
+
+Thank you,
+
+Alejandro Sierra
+LANOT — Laboratorio Nacional de Observación de la Tierra
+Universidad Nacional Autónoma de México
