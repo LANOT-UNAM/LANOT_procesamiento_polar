@@ -42,7 +42,7 @@ las pasadas registradas desde el 2026-11-18 fallaron así las tres de 69 (2026-1
 
 Probado en tahan aparte de la operación: la de 69 líneas sale completa; forzada a `M_IRMW`
 falla y deja sus logs; una METOP de 62 líneas y una de NOAA-20 salen con los mismos gránulos
-que antes. La pasada se recuperó a mano con `HEAP_OPTS="-m E_IRMW"`. **Falta instalarlo.**
+que antes. La pasada se recuperó a mano con `HEAP_OPTS="-m E_IRMW"`. Instalado el mismo día.
 
 ---
 
